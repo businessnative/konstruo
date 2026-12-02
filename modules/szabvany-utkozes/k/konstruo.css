@@ -1,0 +1,172 @@
+/* Konstruo közös réteg (v3). A modul saját stíluslapja UTÁN töltődik be.
+   A modulok eredeti dizájnrendszere marad: sötét felület (eredetileg #1C1C1D, #2A2A2B, #101010; a brand.py TONE_RAMP-je egy árnyalatnyit mélyíti és hűti),
+   kék (#1863DC) és rozsda (#B24837) kiemelés, Inter betű. Ez a réteg csak csiszol rajta
+   (felületek mélysége, olvashatóság, állapotok, mozgás), és hozzáadja a közös modulsávot.
+   Leírás: kit/ARCULAT.md. A korábbi világos kísérlet: _archive/v3-vilagos-tervlap-20261112/ */
+
+:root{
+  --k-bg:#17181C; --k-deep:#0D0E11; --k-card:#24262C; --k-card2:#2B2D34; --k-line:#363940;
+  --k-text:#fff; --k-text2:#D6D9DF; --k-mute:#969CA7;
+  --k-blue:#4179D2; --k-blue-l:#6A9AE6; --k-rust:#B66454;
+  --k-rail:44px;
+  --k-font:"Inter","Inter Fallback",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+
+/* ---------- alap ---------- */
+html{background:var(--k-bg)}
+body{
+  padding-top:var(--k-rail);
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;
+  font-variant-numeric:tabular-nums;
+}
+h1,h2,h3{letter-spacing:-.018em}
+::selection{background:rgba(65,121,210,.55);color:#fff}
+:focus-visible{outline:2px solid var(--k-blue-l);outline-offset:2px}
+*{scrollbar-width:thin;scrollbar-color:#474B54 transparent}
+
+/* a felső sáv helye: a modulok teljes magasságú vázai ennyivel rövidebbek */
+.h-screen{height:calc(100dvh - var(--k-rail))!important}
+.min-h-screen{min-height:calc(100dvh - var(--k-rail))!important}
+.max-h-screen{max-height:calc(100dvh - var(--k-rail))!important}
+.fixed.top-4{top:calc(1rem + var(--k-rail))!important}
+.fixed.inset-y-0,.fixed.top-0{top:var(--k-rail)!important}
+body>div>header.sticky{top:var(--k-rail)!important}
+
+/* ---------- felületek: ugyanazok a színek, több mélységgel ---------- */
+/* a tartalom mögött nincs minta: egyetlen, helyhez kötött halvány kék derengés a felső sáv alatt,
+   mintha onnan esne a fény. (A korábbi kockás rajzháló zavaró volt, Attila kérésére kikerült.) */
+main{background-image:radial-gradient(110% 420px at 50% -140px,rgba(65,121,210,.06),rgba(65,121,210,0) 70%);background-repeat:no-repeat}
+/* kártyák: felső fényél és finom árnyék, a szegély kurzor alatt kivilágosodik (nem mozdul el) */
+[class~="bg-[#2A2A2B]"][class*="rounded-xl"],.bg-konstruo-card[class*="rounded-xl"],
+[class~="bg-[#2A2A2B]"][class*="rounded-lg"][class*="border"],.bg-konstruo-card[class*="rounded-lg"][class*="border"]{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.055),0 1px 2px rgba(0,0,0,.28),0 12px 30px -20px rgba(0,0,0,.65);
+  transition:border-color .2s ease,background-color .2s ease,box-shadow .2s ease}
+[class~="bg-[#2A2A2B]"][class*="rounded-xl"]:hover,.bg-konstruo-card[class*="rounded-xl"]:hover{border-color:#4B4F59}
+/* oldalsáv: hajszálnyi fényél a jobb szélén */
+aside{box-shadow:inset -1px 0 0 rgba(255,255,255,.03)}
+/* elsődleges gomb: felső fényél, lenyomásra finoman benyomódik */
+button[class~="bg-[#1863DC]"],button.bg-konstruo-blue{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 2px rgba(0,0,0,.4),0 8px 20px -12px rgba(65,121,210,.55);
+  transition:background-color .18s ease,box-shadow .18s ease,transform .12s ease}
+button[class~="bg-[#B24837]"],button.bg-konstruo-accent{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 1px 2px rgba(0,0,0,.4),0 8px 20px -12px rgba(182,100,84,.5);
+  transition:background-color .18s ease,box-shadow .18s ease,transform .12s ease}
+button:not(:disabled):active{transform:scale(.985)}
+/* beviteli mezők: fókuszban kék gyűrű halvány udvarral */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea{transition:border-color .15s ease,box-shadow .15s ease}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,select:focus,textarea:focus{
+  outline:none;border-color:var(--k-blue)!important;box-shadow:0 0 0 3px rgba(65,121,210,.22)}
+/* olvashatóság: a másodlagos szürke egy árnyalattal világosabb */
+[class~="text-[#868686]"],.text-konstruo-text-secondary,.text-konstruo-secondary{color:var(--k-mute)}
+input::placeholder,textarea::placeholder{color:#727885!important;opacity:1}
+
+/* logó: széles helyen a teljes védjegy, a kis négyzetes dobozokban csak a K jel látszik belőle */
+img[src*="brand-logo"],img.k-logo{opacity:1!important}
+img[src*="brand-logo"].rounded,img[src*="brand-logo"].rounded-lg,img[src*="brand-logo"].rounded-xl,
+img.k-logo.rounded,img.k-logo.rounded-lg,img.k-logo.rounded-xl{
+  aspect-ratio:1/1;height:auto!important;object-fit:cover;object-position:left center}
+/* Ártükör: a fejléc kis dobozába nem fért ki a név, helyette a K jel */
+aside>div:first-child>.w-9.h-9.font-bold{font-size:0!important;background:var(--k-blue)!important;border-color:transparent!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+aside>div:first-child>.w-9.h-9.font-bold::before{content:"K";font:800 17px/1 var(--k-font);color:#fff}
+
+/* ---------- mozgás: nézetváltás és a sávok kirajzolódása ---------- */
+@keyframes k-in{from{opacity:0;transform:translateY(6px)}}
+@keyframes k-bar{from{transform:scaleX(0)}}
+main>div{animation:k-in .26s cubic-bezier(.2,.7,.2,1) both}
+.rounded-full>[style*="width"],.overflow-hidden>[style*="width:"][class*="h-"]{
+  transform-origin:left center;animation:k-bar .85s cubic-bezier(.2,.7,.2,1) .08s both}
+
+/* ---------- felső modulsáv ---------- */
+body::before{ /* a sáv alapja már az első képkockán ott van, a tartalom nem ugrik */
+  content:"";position:fixed;z-index:44;left:0;right:0;top:0;height:var(--k-rail);
+  background:var(--k-deep);border-bottom:1px solid var(--k-line)}
+.k-rail{position:fixed;z-index:45;left:0;right:0;top:0;height:var(--k-rail);display:flex;align-items:center;
+  gap:10px;padding:0 12px;font:500 13px/1 var(--k-font);color:var(--k-text2);letter-spacing:0}
+.k-rail *{box-sizing:border-box}
+.k-brand{display:flex;align-items:center;flex:none;border-radius:8px;text-decoration:none;margin-right:2px}
+.k-brand svg{width:26px;height:26px;display:block}
+.k-axis{flex:1;min-width:0;height:100%;display:flex;align-items:center;gap:2px}
+.k-mod{position:relative;display:flex;align-items:center;height:30px;padding:0 11px;border-radius:8px;
+  color:var(--k-mute);text-decoration:none;white-space:nowrap;transition:color .15s ease,background-color .15s ease}
+.k-mod:hover{color:#fff;background:rgba(255,255,255,.055)}
+.k-mod[aria-current]{color:#fff;background:rgba(65,121,210,.16);box-shadow:inset 0 0 0 1px rgba(65,121,210,.42)}
+.k-mod[aria-current]::after{content:"";position:absolute;left:11px;right:11px;bottom:-7px;height:2px;border-radius:2px;background:var(--k-blue)}
+.k-btn{flex:none;display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 11px;border-radius:8px;
+  border:1px solid var(--k-line);background:var(--k-card);color:var(--k-text2);font:500 13px/1 var(--k-font);cursor:pointer;
+  transition:border-color .15s ease,color .15s ease,background-color .15s ease}
+.k-btn:hover{border-color:#565A64;color:#fff}
+.k-btn kbd{font:500 11px/1 var(--k-font);color:var(--k-mute);border:1px solid var(--k-line);border-radius:5px;padding:3px 5px}
+.k-btn svg{width:14px;height:14px}
+.k-btn.k-new::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--k-blue-l);box-shadow:0 0 0 0 rgba(106,154,230,.6);animation:k-ping 2s ease-out infinite}
+@keyframes k-ping{70%,100%{box-shadow:0 0 0 7px rgba(106,154,230,0)}}
+.k-btn.k-all{display:none}
+.k-go{border-color:rgba(65,121,210,.55)!important;color:#fff!important;background:rgba(65,121,210,.16)!important}
+.k-go:hover{background:rgba(65,121,210,.3)!important}
+
+/* belépő mozgás: a modulnevek sorban, egymás után jelennek meg */
+@keyframes k-tab{from{opacity:0;transform:translateY(-4px)}}
+.k-rail.k-enter .k-mod{animation:k-tab .36s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(.05s + var(--i)*.045s)}
+
+/* ---------- lebegő felületek: útmutató, gyorsváltó ---------- */
+.k-pop{position:fixed;z-index:70;top:calc(var(--k-rail) + 8px);right:12px;width:min(370px,calc(100vw - 24px));
+  background:var(--k-card);border:1px solid var(--k-line);border-radius:12px;padding:18px 18px 14px;color:var(--k-text2);
+  font:400 14px/1.5 var(--k-font);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 24px 60px -12px rgba(0,0,0,.7);animation:k-in .18s ease both}
+.k-pop h2{font:600 17px/1.2 var(--k-font);letter-spacing:-.018em;color:#fff;margin:0 0 6px}
+.k-pop p{margin:0}
+.k-steps{list-style:none;margin:14px 0 12px;padding:0;border-top:1px solid var(--k-line)}
+.k-steps li{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--k-line)}
+.k-steps b{display:block;font-weight:600;color:#fff}
+.k-steps span{color:var(--k-mute);font-size:13px}
+.k-steps .k-go{flex:none;margin-left:auto;align-self:center}
+.k-note{font-size:12.5px;color:var(--k-mute)}
+.k-note a{color:var(--k-blue-l);text-underline-offset:2px}
+.k-x{position:absolute;top:10px;right:10px;width:28px;height:28px;border:0;background:none;border-radius:8px;cursor:pointer;color:var(--k-mute);font:400 20px/1 var(--k-font)}
+.k-x:hover{background:rgba(255,255,255,.07);color:#fff}
+
+.k-scrim{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.55);display:grid;place-items:start center;padding:12vh 16px 0;
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.k-pal{width:min(560px,100%);background:var(--k-card);border:1px solid var(--k-line);border-radius:12px;overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 30px 80px -10px rgba(0,0,0,.8);font:400 14px/1.3 var(--k-font);color:var(--k-text2);animation:k-in .16s ease both}
+.k-pal input{width:100%;border:0!important;border-bottom:1px solid var(--k-line)!important;border-radius:0;padding:15px 18px;font:500 15px/1.2 var(--k-font);
+  outline:none;background:none;color:#fff;box-shadow:none!important}
+.k-list{max-height:min(52vh,420px);overflow:auto;padding:6px}
+.k-group{padding:9px 12px 5px;font:500 11.5px/1 var(--k-font);color:var(--k-mute)}
+.k-item{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border:0;background:none;border-radius:8px;
+  text-align:left;font:500 14px/1.2 var(--k-font);color:var(--k-text2);cursor:pointer}
+.k-item small{margin-left:auto;color:var(--k-mute);font-size:12.5px}
+.k-item.k-on{background:rgba(65,121,210,.18);color:#fff}
+.k-dot{flex:none;width:6px;height:6px;border-radius:50%;background:#565A64}
+.k-item.k-on .k-dot{background:var(--k-blue-l)}
+.k-empty{padding:18px 12px;color:var(--k-mute)}
+
+/* Jegyzőkönyv: mintaadat-gomb az új értekezlet üres lépéseinél */
+.k-hint{position:fixed;z-index:60;left:0;right:0;margin:0 auto;width:fit-content;bottom:22px;display:inline-flex;align-items:center;gap:8px;
+  height:40px;padding:0 18px;border-radius:999px;border:1px solid rgba(65,121,210,.6);background:#202E48;color:#fff;
+  font:600 13.5px/1 var(--k-font);cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 14px 36px -10px rgba(0,0,0,.7);
+  animation:k-in .22s ease both;transition:background-color .15s ease}
+.k-hint::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--k-blue-l)}
+.k-hint:hover{background:#283A5A}
+.k-hint[hidden]{display:none}
+
+/* ---------- kisebb képernyők ---------- */
+@media (max-width:1180px){
+  .k-mod:not([aria-current]){display:none}
+  .k-btn.k-all{display:inline-flex}
+  .k-axis{gap:8px}
+}
+@media (max-width:640px){
+  .k-rail{gap:8px;padding:0 8px}
+  .k-btn.k-cmd{display:none}
+  .k-mod{padding:0 9px}
+}
+/* Szabványtár, telefon: a fejlécben két menügomb volt egymáson, és rálógtak a címre */
+@media (max-width:767px){
+  html[data-k="szabvanytar"] main>header>div:first-child>button:first-child{display:none}
+  html[data-k="szabvanytar"] main>header{padding-left:68px}
+}
+@media (prefers-reduced-motion:reduce){
+  main>div,.rounded-full>[style*="width"],.overflow-hidden>[style*="width:"][class*="h-"],
+  .k-rail.k-enter .k-mod,.k-pop,.k-pal,.k-btn.k-new::before{animation:none!important}
+}

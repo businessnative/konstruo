@@ -1,0 +1,6 @@
+# build output: tools/build-all.sh recreates it
+artifact/
+# a company's own copy made by tools/customize.py
+custom/
+__pycache__/
+.DS_Store
