@@ -26,6 +26,9 @@ KIT_PATCH = {
     ],
     'konstruo': [
         ("function url(i) {\n    return LOCAL", "function url(i) {\n    var L = window.KONSTRUO_LINKS || {};\n    if (L[M[i].s]) return L[M[i].s];\n    return LOCAL"),
+        # the artifact frame may not replace claude.ai itself: the project page opens in a new tab
+        ("href: CASE, target: '_top',", "href: CASE, target: '_blank', rel: 'noopener',"),
+        ("'\" target=\"_top\">A projekt leírása", "'\" target=\"_blank\" rel=\"noopener\">A projekt leírása"),
     ],
 }
 CUR = '"object"==typeof document?document.currentScript:void 0'

@@ -15,7 +15,7 @@
     { s: 'projektvezeto', n: 'Projektvezető', d: 'A projektvezető nézete' },
     { s: 'mernok', n: 'Mérnök', d: 'A műszaki előkészítő nézete' }
   ];
-  var CASE = 'https://www.businessnative.hu/projektek/konstruo';
+  var CASE = 'https://www.leandigital.hu/megoldasok/';
   var LOCAL = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
   function url(i) {
     return LOCAL ? 'http://' + location.hostname + ':' + (4911 + i) + '/' : 'https://konstruo-' + M[i].s + '.vercel.app/';
@@ -104,7 +104,7 @@
   function mount() {
     if (document.querySelector('.k-rail')) return;
     rail = h('div', { 'class': 'k-rail k-ui k-enter', role: 'navigation', 'aria-label': 'Konstruo modulok' });
-    var brand = h('a', { 'class': 'k-brand', href: CASE, title: 'A Konstruo projekt bemutatója', 'aria-label': 'Konstruo' }, MARK);
+    var brand = h('a', { 'class': 'k-brand', href: CASE, target: '_top', title: 'A Konstruo projekt bemutatója', 'aria-label': 'Konstruo' }, MARK);
     var axis = h('div', { 'class': 'k-axis' });
     M.forEach(function (m, i) {
       var a = h('a', { 'class': 'k-mod', href: url(i), title: m.d, style: '--i:' + i },
@@ -146,7 +146,7 @@
       '<h2>' + esc(m.n) + '</h2><p>' + esc(g[0]) + '</p>' +
       '<ul class="k-steps">' + items + '</ul>' +
       '<p class="k-note">Bemutató rendszer mintaadatokkal. Az átírás és az AI-válaszok előre elkészített minták. Amit módosítasz, csak ebben a böngészőben marad meg. ' +
-      '<a href="' + CASE + '">A projekt leírása</a></p>');
+      '<a href="' + CASE + '" target="_top">A projekt leírása</a></p>');
     document.body.appendChild(pop);
     pop.addEventListener('click', function (e) {
       e.stopPropagation();
