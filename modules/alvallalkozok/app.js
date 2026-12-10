@@ -7,26 +7,25 @@
   var APP_TITLE = document.title; // a brand name lives only in index.html <title> (customize.py / --title rename it)
   var PROJECT = { name: 'Horizont Irodaház', place: 'Budapest, XIII. kerület' };
 
-  var SZAKMAK = ['Burkolás', 'Villanyszerelés', 'Gépészet', 'Ács és tetőfedés', 'Festés', 'Gipszkarton', 'Szárazépítés',
-    'Víz- és csatornaszerelés', 'Kőművesmunka', 'Homlokzati hőszigetelés', 'Nyílászáró-beépítés', 'Térkövezés', 'Bádogosmunka', 'Földmunka'];
-  var JOG = ['Villamos biztonsági felülvizsgáló', 'Villanyszerelő mestervizsga', 'Gázszerelő igazolvány', 'Hűtő- és klímaszerelő képesítés',
-    'Hegesztő minősítés', 'Magasban dolgozók képzése', 'Emelőgép-kezelői jogosítvány', 'Tűzvédelmi szakvizsga', 'Munkavédelmi oktatás',
+  var SZAKMAK = ['Burkolás', 'Villanyszerelés', 'Gépészet', 'Ácsmunka és tetőfedés', 'Festés', 'Gipszkarton és szárazépítés',
+    'Víz- és csatornaszerelés', 'Kőművesmunka', 'Homlokzati hőszigetelés', 'Nyílászáró-beépítés', 'Térkövezés', 'Bádogozás', 'Földmunka'];
+  var JOG = ['Villamos biztonsági felülvizsgáló', 'Villanyszerelő mestervizsga', 'Gázszerelő igazolvány', 'Hűtő- és klímaszerelői képesítés',
+    'Hegesztői minősítés', 'Magasban dolgozók képzése', 'Emelőgép-kezelői jogosítvány', 'Tűzvédelmi szakvizsga', 'Munkavédelmi oktatás',
     'Felelős műszaki vezetői jogosultság'];
   var ROLES = ['Ügyvezető', 'Projektvezető', 'Művezető', 'Irodavezető', 'Ajánlatkészítő'];
   var WORK = {
     'Burkolás': 'padló- és falburkolás az irodaszinteken és a vizesblokkokban',
     'Villanyszerelés': 'erősáramú szerelés, szerelvényezés és világítás az irodaszinteken',
     'Gépészet': 'fűtés-, hűtés- és szellőzésszerelés az irodaszinteken',
-    'Ács és tetőfedés': 'tetőszerkezet és tetőfedés a lépcsőházi felépítményeken',
+    'Ácsmunka és tetőfedés': 'tetőszerkezet és tetőfedés a lépcsőházi felépítményeken',
     'Festés': 'belső festés és mázolás az irodaszinteken és a közlekedőkben',
-    'Gipszkarton': 'gipszkarton válaszfalak és álmennyezetek az irodaszinteken',
-    'Szárazépítés': 'szárazépítésű válaszfalak, előtétfalak és álmennyezetek',
+    'Gipszkarton és szárazépítés': 'gipszkarton válaszfalak, előtétfalak és álmennyezetek az irodaszinteken',
     'Víz- és csatornaszerelés': 'víz- és csatornahálózat szerelése a vizesblokkokban',
     'Kőművesmunka': 'falazás és vakolás a földszinten és a mélygarázsban',
     'Homlokzati hőszigetelés': 'homlokzati hőszigetelő rendszer kivitelezése',
     'Nyílászáró-beépítés': 'homlokzati és belső nyílászárók beépítése',
     'Térkövezés': 'térburkolat és szegélyezés a parkolóban és a bejáratnál',
-    'Bádogosmunka': 'tetőszegélyek, párkányok és lefolyók bádogozása',
+    'Bádogozás': 'tetőszegélyek, párkányok és lefolyók bádogozása',
     'Földmunka': 'munkagödör kiemelése és tereprendezés'
   };
 
@@ -39,24 +38,24 @@
     ['Példa Tetőfedő Bt.', 3, 'Fejér', 6, -3, 3, [5], ['Tölgyes Társasház'], 'Kis csapat, rugalmasan beugrik.', 4, 210, 0],
     ['Minta Festő Kft.', 4, 'Budapest', 10, 2, 5, [8], ['Horizont Irodaház', 'Napfény Óvoda', 'Belvárosi irodafelújítás'], 'Átadás előtti javításokra is jól hívható.', 5, 25, 2],
     ['Példa Gipszkarton Kft.', 5, 'Pest', 14, 30, 6, [8], ['Folyópart Lakópark'], 'Ára kedvező, a határidőket figyelni kell.', 3, 150, 1],
-    ['Minta Szárazépítő Bt.', 6, 'Csongrád-Csanád', 7, 12, 3, [], ['Városi Uszoda felújítás'], 'Tűzgátló falakban van tapasztalata.', 4, 320, 3],
-    ['Példa Vízszer Kft.', 7, 'Hajdú-Bihar', 9, 1, 2, [2], ['Iskola tornacsarnok bővítés'], 'Vizesblokkokat egyben vállal, burkolóval együtt dolgozik.', 4, 120, 0],
-    ['Minta Kőműves Bt.', 8, 'Bács-Kiskun', 5, 45, 2, [8], ['Malom Loft lakóépület'], 'Pontos, de tavaszig tele van.', 3, 400, 0],
-    ['Példa Homlokzat Kft.', 9, 'Borsod-Abaúj-Zemplén', 16, 6, 8, [5, 6], ['Keleti Logisztikai Központ', 'Tölgyes Társasház'], 'Saját állvánnyal dolgozik.', 5, 70, 1],
-    ['Minta Ablakbeépítő Kft.', 10, 'Veszprém', 8, 18, 4, [5], ['Aurora Rendelőintézet'], 'Szerelés után a csatlakozó szigetelést is megoldja.', 4, 180, 2],
-    ['Példa Térkő Bt.', 11, 'Pest', 6, -1, 4, [6], ['Napfény Óvoda', 'Ipari csarnok bővítés'], 'Saját géppel jön, kisebb munkát is elvállal.', 4, 55, 0],
-    ['Minta Bádogos Bt.', 12, 'Zala', 4, 60, 2, [5], ['Kastélypark Szálloda'], 'Egyedi lemezmunkákra ajánlott.', 5, 260, 0],
-    ['Példa Földmunka Kft.', 13, 'Komárom-Esztergom', 11, 4, 5, [6], ['Ipari csarnok bővítés', 'Horizont Irodaház'], 'Gépparkja nagy, a talajszállítást is intézi.', 4, 85, 1],
-    ['Minta Villamos Kft.', 1, 'Baranya', 22, 35, 6, [0, 1, 7], ['Kastélypark Szálloda', 'Városi Uszoda felújítás'], 'Gyengeáramot és tűzjelzőt is vállal.', 5, 140, 1],
+    ['Minta Szárazépítő Bt.', 5, 'Csongrád-Csanád', 7, 12, 3, [], ['Városi uszoda felújítása'], 'Tűzgátló falakban van tapasztalata.', 4, 320, 3],
+    ['Példa Vízszer Kft.', 6, 'Hajdú-Bihar', 9, 1, 2, [2], ['Iskolai tornacsarnok bővítése'], 'Vizesblokkokat egyben vállal, burkolóval együtt dolgozik.', 4, 120, 0],
+    ['Minta Kőműves Bt.', 7, 'Bács-Kiskun', 5, 45, 2, [8], ['Malom Loft lakóépület'], 'Pontos, de tavaszig tele van.', 3, 400, 0],
+    ['Példa Homlokzat Kft.', 8, 'Borsod-Abaúj-Zemplén', 16, 6, 8, [5, 6], ['Keleti Logisztikai Központ', 'Tölgyes Társasház'], 'Saját állvánnyal dolgozik.', 5, 70, 1],
+    ['Minta Ablakbeépítő Kft.', 9, 'Veszprém', 8, 18, 4, [5], ['Aurora Rendelőintézet'], 'Szerelés után a csatlakozó szigetelést is megoldja.', 4, 180, 2],
+    ['Példa Térkő Bt.', 10, 'Pest', 6, -1, 4, [6], ['Napfény Óvoda', 'Ipari csarnok bővítése'], 'Saját géppel jön, kisebb munkát is elvállal.', 4, 55, 0],
+    ['Minta Bádogos Bt.', 11, 'Zala', 4, 60, 2, [5], ['Kastélypark Szálloda'], 'Egyedi lemezmunkákra ajánlott.', 5, 260, 0],
+    ['Példa Földmunka Kft.', 12, 'Komárom-Esztergom', 11, 4, 5, [6], ['Ipari csarnok bővítése', 'Horizont Irodaház'], 'Gépparkja nagy, a talajszállítást is intézi.', 4, 85, 1],
+    ['Minta Villamos Kft.', 1, 'Baranya', 22, 35, 6, [0, 1, 7], ['Kastélypark Szálloda', 'Városi uszoda felújítása'], 'Gyengeáramú és tűzjelző rendszereket is vállal.', 5, 140, 1],
     ['Példa Burkolat Bt.', 0, 'Győr-Moson-Sopron', 5, 10, 3, [], ['Tölgyes Társasház'], 'Lakásfelújításokban erős, irodában még nem dolgozott nekünk.', 3, 230, 0],
     ['Minta Klíma-Gépész Bt.', 2, 'Budapest', 7, 14, 3, [3], ['Belvárosi irodafelújítás'], 'Klímaszerelésben gyors, a karbantartást is vállalja.', 4, 35, 2],
     ['Példa Ács Kft.', 3, 'Somogy', 13, 25, 5, [5, 6], ['Kastélypark Szálloda', 'Malom Loft lakóépület'], 'Nagy fesztávú fa tetőszerkezetekhez ajánlott.', 4, 300, 1],
     ['Minta Dekor Festő Bt.', 4, 'Szabolcs-Szatmár-Bereg', 4, 7, 2, [], ['Napfény Óvoda'], 'Díszítőfestést is vállal.', 3, 500, 0],
-    ['Példa Szigetelő Kft.', 9, 'Pest', 20, 16, 10, [5, 8], ['Folyópart Lakópark', 'Horizont Irodaház'], 'Nagy felületre is van emberük, a beütemezést hetekkel előre kéri.', 4, 110, 1],
-    ['Minta Csőszer Bt.', 7, 'Budapest', 6, 3, 2, [2], ['Belvárosi irodafelújítás'], 'Sürgős javításra is hívható.', 4, 20, 2],
-    ['Példa Építő Bt.', 8, 'Heves', 9, 11, 3, [8], ['Iskola tornacsarnok bővítés'], 'Bontást és helyreállítást is vállal.', 3, 360, 0],
-    ['Minta Nyílászáró Bt.', 10, 'Tolna', 5, 28, 2, [], ['Malom Loft lakóépület'], 'Fa nyílászárók felújításában is jártas.', 4, 420, 0],
-    ['Példa Szárazépítő Kft.', 6, 'Vas', 12, 8, 4, [7, 8], ['Aurora Rendelőintézet', 'Városi Uszoda felújítás'], 'Kórházi minőségű álmennyezetekben van referenciája.', 5, 90, 1]
+    ['Példa Szigetelő Kft.', 8, 'Pest', 20, 16, 10, [5, 8], ['Folyópart Lakópark', 'Horizont Irodaház'], 'Nagy felületre is van elég embere, de hetekkel előre kell beütemezni.', 4, 110, 1],
+    ['Minta Csőszer Bt.', 6, 'Budapest', 6, 3, 2, [2], ['Belvárosi irodafelújítás'], 'Sürgős javításra is hívható.', 4, 20, 2],
+    ['Példa Építő Bt.', 7, 'Heves', 9, 11, 3, [8], ['Iskolai tornacsarnok bővítése'], 'Bontást és helyreállítást is vállal.', 3, 360, 0],
+    ['Minta Nyílászáró Bt.', 9, 'Tolna', 5, 28, 2, [], ['Malom Loft lakóépület'], 'Fa nyílászárók felújításában is jártas.', 4, 420, 0],
+    ['Példa Szárazépítő Kft.', 5, 'Vas', 12, 8, 4, [7, 8], ['Aurora Rendelőintézet', 'Városi uszoda felújítása'], 'Kórházi minőségű álmennyezetekben van referenciája.', 5, 90, 1]
   ];
   var EMAILS = ['burkolo', 'villszer', 'gepesz', 'tetofedo', 'festo', 'gipszkarton', 'szarazepito', 'vizszer', 'komuves', 'homlokzat',
     'ablakbeepito', 'terko', 'badogos', 'foldmunka', 'villamos', 'burkolat', 'klimagepesz', 'acs', 'dekorfesto', 'szigetelo', 'csoszer',
@@ -75,6 +74,26 @@
       };
     });
   }
+  /* a böngészőben korábban mentett partnerek régi szakma- és igazolásnevei a mai nevekre (egyszeri átírás) */
+  var LEGACY = {
+    'Gipszkarton': 'Gipszkarton és szárazépítés', 'Szárazépítés': 'Gipszkarton és szárazépítés',
+    'Ács és tetőfedés': 'Ácsmunka és tetőfedés', 'Bádogosmunka': 'Bádogozás',
+    'Hegesztő minősítés': 'Hegesztői minősítés', 'Hűtő- és klímaszerelő képesítés': 'Hűtő- és klímaszerelői képesítés'
+  };
+  (function migrate(key) {
+    var s = null, hit = false;
+    try { s = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return; }
+    if (!s || typeof s !== 'object') return;
+    function fix(p) {
+      if (!p || typeof p !== 'object') return;
+      if (LEGACY[p.szakma]) { p.szakma = LEGACY[p.szakma]; hit = true; }
+      if (Array.isArray(p.jog)) p.jog = p.jog.map(function (j) { if (LEGACY[j]) { hit = true; return LEGACY[j]; } return j; })
+        .filter(function (j, i, a) { return a.indexOf(j) === i; });
+    }
+    Object.keys(s.edited || {}).forEach(function (k) { fix(s.edited[k]); });
+    (s.added || []).forEach(fix);
+    if (hit) try { localStorage.setItem(key, JSON.stringify(s)); } catch (e) {}
+  })('konstruo-alvallalkozok-v1');
   var store = A.store('konstruo-alvallalkozok-v1', seed);
 
   /* ---- állapot */
@@ -147,7 +166,7 @@
     if (kap) { S.kap = '2het'; S.sort = 'szabad'; S.preset = true; }
     else if (S.preset) { S.kap = ''; S.sort = 'nev'; S.preset = false; }
     setTop(kap ? 'Szabad kapacitás' : 'Partnerek',
-      kap ? 'Akiknél a következő két hétben szabad kapacitás nyílik' : 'Alvállalkozók és szakipari partnerek egy helyen',
+      kap ? 'Partnerek, akiknél 2 héten belül szabad kapacitás nyílik' : 'Alvállalkozók és szakipari partnerek egy helyen',
       topBtn('Exportálás CSV-be', 'download', 'data-act="csv"') + topBtn('Új partner', 'plus', 'data-go="uj"', 'btn-primary'));
     var free = all.filter(function (p) { var n = freeIn(p); return n != null && n <= 14; }).length;
     var rated = all.filter(function (p) { return p.ertekeles; });
@@ -158,7 +177,7 @@
     view.innerHTML =
       (kap ? '' : '<div class="stats">' +
         '<div class="card stat"><span>Partnerek</span><b class="num">' + all.length + '</b></div>' +
-        '<div class="card stat"><span>Szabad két héten belül</span><b class="num">' + free + '</b></div>' +
+        '<div class="card stat"><span>Szabad 2 héten belül</span><b class="num">' + free + '</b></div>' +
         '<div class="card stat"><span>Szakmák</span><b class="num">' + Object.keys(szk).length + '</b></div>' +
         '<div class="card stat"><span>Átlagos saját értékelés</span><b class="num">' + A.fmtNum(Math.round(avg * 10) / 10) + '</b></div></div>') +
       '<form class="filters" role="search" aria-label="Szűrés és keresés" onsubmit="return false">' +
@@ -167,9 +186,9 @@
         '<div class="field"><label for="f-szakma">Szakma</label><select id="f-szakma" class="input">' + A.options(szakmak, S.szakma, 'Minden szakma') + '</select></div>' +
         '<div class="field"><label for="f-megye">Megye</label><select id="f-megye" class="input">' + A.options(A.MEGYEK, S.megye, 'Minden megye') + '</select></div>' +
         '<div class="field"><label for="f-kap">Szabad kapacitás</label><select id="f-kap" class="input">' +
-          A.options([['', 'Mindegy'], ['most', 'Most szabad'], ['2het', 'Szabad a következő 2 hétben']], S.kap) + '</select></div>' +
+          A.options([['', 'Bármikor'], ['most', 'Most szabad'], ['2het', '2 héten belül szabad']], S.kap) + '</select></div>' +
         '<div class="field"><label for="f-sort">Rendezés</label><select id="f-sort" class="input">' +
-          A.options([['nev', 'Név szerint'], ['ertekeles', 'Saját értékelés szerint'], ['szabad', 'Legkorábban szabad'], ['utolso', 'Legutóbbi közös munka']], S.sort) + '</select></div>' +
+          A.options([['nev', 'Név szerint'], ['ertekeles', 'Saját értékelés szerint'], ['szabad', 'Legkorábban szabad'], ['utolso', 'Utolsó közös munka szerint']], S.sort) + '</select></div>' +
       '</form>' +
       '<div class="bar"><p class="count" id="count" aria-live="polite"></p>' +
         '<div class="seg" role="group" aria-label="Megjelenítés">' +
@@ -194,9 +213,9 @@
 
   function renderResults() {
     var list = filtered(), box = document.getElementById('results');
-    document.getElementById('count').textContent = list.length + ' partner' + (S.q || S.szakma || S.megye || S.kap ? ' a szűrés szerint' : '');
+    document.getElementById('count').textContent = list.length + ' partner' + (S.q || S.szakma || S.megye || S.kap ? ' felel meg a szűrésnek' : '');
     if (!list.length) {
-      box.innerHTML = '<div class="empty"><b>Nincs ilyen partner</b>Próbáljon más szűrést, vagy vegyen fel új partnert.</div>';
+      box.innerHTML = '<div class="empty"><b>Nincs a szűrésnek megfelelő partner</b>Módosítsa a szűrést, vagy vegyen fel új partnert.</div>';
       return;
     }
     if (S.mode === 'lista') {
@@ -244,10 +263,10 @@
           kv('Szakma', p.szakma) + kv('Megye', megyeText(p.megye)) + kv('Létszám', p.letszam ? p.letszam + ' fő' : '–') +
           kv('Kapcsolattartó', p.kapcsolat || '–') + kv('Telefon', p.telefon || '–') + kv('E-mail', p.email || '–') + '</dl></section>' +
         '<section class="card card-pad" aria-labelledby="h-kap"><div class="card-head"><h2 id="h-kap">Szabad kapacitás</h2>' + capBadge(p) + '</div><dl class="kv">' +
-          kv('Mikortól', n == null ? '–' : n <= 0 ? 'Most is szabad' : A.fmtDate(p.szabadTol)) + kv('Hány fő', p.szabadFo ? p.szabadFo + ' fő' : '–') + '</dl></section>' +
+          kv('Mikortól', n == null ? '–' : n <= 0 ? 'Most szabad' : A.fmtDate(p.szabadTol)) + kv('Hány fő', p.szabadFo ? p.szabadFo + ' fő' : '–') + '</dl></section>' +
         '<section class="card card-pad" aria-labelledby="h-jog"><div class="card-head"><h2 id="h-jog">Jogosultságok és igazolások</h2></div>' +
           ((p.jog || []).length ? '<div class="tags">' + p.jog.map(function (j) { return '<span class="tag">' + esc(j) + '</span>'; }).join('') + '</div>' : '<p class="muted">Nincs megjelölt igazolás.</p>') +
-          '<p class="hint" style="margin-top:12px">Csak jelölés a saját nyilvántartáshoz. Az igazolások adatait az app nem tárolja.</p></section>' +
+          '<p class="hint" style="margin-top:12px">Csak jelölés a saját nyilvántartáshoz. Az igazolások adatait az eszköz nem tárolja.</p></section>' +
         '<section class="card card-pad" aria-labelledby="h-munka"><div class="card-head"><h2 id="h-munka">Korábbi közös munkák</h2></div>' +
           ((p.munkak || []).length ? '<ul class="list-plain">' + p.munkak.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>' : '<p class="muted">Még nincs rögzített közös munka.</p>') + '</section>' +
       '</div><div class="col">' +
@@ -268,17 +287,17 @@
     var n = freeIn(p);
     view.innerHTML =
       '<button type="button" class="btn btn-quiet back" data-go="partner/' + esc(p.id) + '">' + ic('back') + 'Vissza az adatlaphoz</button>' +
-      '<div class="preview-note" role="note">' + ic('info') + '<span>Így nézne ki a partner nyilvános adatlapja, ha a cég megosztaná. Ez csak előnézet, semmi nem kerül nyilvánosságra. A saját értékelés és a belső megjegyzés nem látszik rajta.</span></div>' +
+      '<div class="preview-note" role="note">' + ic('info') + '<span>Így nézne ki a partner nyilvános adatlapja, ha megosztaná. Semmi nem kerül nyilvánosságra, a saját értékelés és a belső megjegyzés pedig ezen nem látszik.</span></div>' +
       '<article class="card pub" aria-label="Nyilvános adatlap előnézete">' +
         '<div class="pub-hero"><div class="pub-logo" aria-hidden="true">' + esc(initials(p.nev)) + '</div><div><h2>' + esc(p.nev) + '</h2>' +
           '<p class="muted" style="margin-top:4px">' + esc(p.szakma) + ' · ' + esc(megyeText(p.megye)) + '</p></div></div>' +
         '<div class="pub-body"><div>' +
           '<section class="pub-sec"><h3>Bemutatkozás</h3><p>' + esc(article(p.nev) + ' ' + p.nev + (p.letszam ? ' ' + p.letszam + ' fős szakipari csapat.' : ' szakipari vállalkozás.') +
-            ' Szakterülete ' + p.szakma.toLowerCase() + ', elsősorban ' + megyeText(p.megye) + ' területén dolgozik.') + '</p></section>' +
+            ' Szakterülete ' + article(p.szakma).toLowerCase() + ' ' + p.szakma.toLowerCase() + ', elsősorban ' + megyeText(p.megye) + ' területén dolgozik.') + '</p></section>' +
           '<section class="pub-sec"><h3>Referenciák</h3>' + ((p.munkak || []).length ? '<ul class="list-plain">' + p.munkak.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>' : '<p class="muted">Nincs megadott referencia.</p>') + '</section>' +
           '<section class="pub-sec"><h3>Igazolások</h3>' + ((p.jog || []).length ? '<div class="tags">' + p.jog.map(function (j) { return '<span class="tag">' + esc(j) + '</span>'; }).join('') + '</div>' : '<p class="muted">Nincs megjelölt igazolás.</p>') + '</section>' +
         '</div><div>' +
-          '<section class="pub-sec"><h3>Szabad kapacitás</h3>' + capBadge(p) + (n != null && n > 0 ? '<p class="muted" style="margin-top:8px">' + esc(A.fmtDate(p.szabadTol)) + ' után</p>' : '') + '</section>' +
+          '<section class="pub-sec"><h3>Szabad kapacitás</h3>' + capBadge(p) + (n != null && n > 0 ? '<p class="muted" style="margin-top:8px">' + esc(A.fmtDateTol(p.szabadTol)) + '</p>' : '') + '</section>' +
           '<section class="pub-sec"><h3>Kapcsolat</h3><dl class="kv" style="grid-template-columns:1fr">' + kv('Kapcsolattartó', p.kapcsolat || '–') + kv('Telefon', p.telefon || '–') + kv('E-mail', p.email || '–') + '</dl></section>' +
         '</div></div></article>';
   }
@@ -288,7 +307,7 @@
     var p = id ? store.get(id) : null;
     if (id && !p) return notFound();
     var d = p || { nev: '', szakma: '', megye: '', letszam: '', szabadTol: A.addDays(7), szabadFo: '', jog: [], munkak: [], megjegyzes: '', ertekeles: '', utolso: '', kapcsolat: 'Projektvezető', telefon: '', email: '' };
-    setTop(p ? 'Partner szerkesztése' : 'Új partner', p ? p.nev : 'Az adatok ebben a böngészőben maradnak meg', '');
+    setTop(p ? 'Partner szerkesztése' : 'Új partner', p ? p.nev : '', '');
     var szakmak = SZAKMAK.slice(); if (d.szakma && szakmak.indexOf(d.szakma) < 0) szakmak.push(d.szakma);
     var roles = ROLES.slice(); if (d.kapcsolat && roles.indexOf(d.kapcsolat) < 0) roles.push(d.kapcsolat);
     var f = function (name, label, input, cls) { return '<div class="field ' + (cls || '') + '"><label for="i-' + name + '">' + esc(label) + '</label>' + input + '</div>'; };
@@ -329,7 +348,7 @@
       if (!v.nev) { A.fieldError(form, 'nev', 'Adja meg a cég nevét.'); bad = bad || 'nev'; }
       if (!v.szakma) { A.fieldError(form, 'szakma', 'Válasszon szakmát.'); bad = bad || 'szakma'; }
       if (!v.megye) { A.fieldError(form, 'megye', 'Válasszon megyét.'); bad = bad || 'megye'; }
-      if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) { A.fieldError(form, 'email', 'Az e-mail cím formája nem megfelelő.'); bad = bad || 'email'; }
+      if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) { A.fieldError(form, 'email', 'Az e-mail-cím formája nem megfelelő.'); bad = bad || 'email'; }
       if (parseInt(v.szabadFo, 10) > 0 && !v.szabadTol) { A.fieldError(form, 'szabadTol', 'Adja meg, melyik naptól szabad a kapacitás.'); bad = bad || 'szabadTol'; }
       if (bad) { form.elements[bad].focus(); return; }
       var obj = Object.assign({}, p || {}, {
@@ -348,30 +367,30 @@
 
   /* ---- adatok és export */
   function renderData() {
-    setTop('Adatok és export', 'Export Excelbe, mintaadatok visszaállítása', '');
+    setTop('Adatok és export', 'Exportálás Excelbe, mintaadatok visszaállítása', '');
     var ch = store.changed();
     view.innerHTML =
       '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">' +
-      '<section class="card card-pad" aria-labelledby="h-exp"><div class="card-head"><h2 id="h-exp">Export Excelbe</h2></div>' +
-        '<p class="muted" style="font-size:14px">Az összes partner egy CSV-fájlba kerül, amelyet az Excel ékezetekkel együtt helyesen nyit meg.</p>' +
+      '<section class="card card-pad" aria-labelledby="h-exp"><div class="card-head"><h2 id="h-exp">Exportálás Excelbe</h2></div>' +
+        '<p class="muted" style="font-size:14px">Az összes partner adata egy CSV-fájlba kerül, amelyet az Excel ékezetekkel együtt helyesen nyit meg.</p>' +
         '<div style="margin-top:16px"><button type="button" class="btn btn-primary" data-act="csv-all">' + ic('download') + 'Exportálás CSV-be</button></div></section>' +
       '<section class="card card-pad" aria-labelledby="h-reset"><div class="card-head"><h2 id="h-reset">Mintaadatok</h2></div>' +
-        '<p class="muted" style="font-size:14px">' + (ch ? 'Eddig ' + ch + ' módosítást mentett ebben a böngészőben. A visszaállítás után az eredeti huszonnégy mintapartner látszik.' : 'Most az eredeti huszonnégy mintapartner látszik, saját módosítás nincs.') + '</p>' +
+        '<p class="muted" style="font-size:14px">' + (ch ? 'Eddig ' + ch + ' módosítást mentett ebben a böngészőben. A visszaállítás után az eredeti 24 mintapartner látszik.' : 'Most az eredeti 24 mintapartner látszik, módosítás nélkül.') + '</p>' +
         '<div style="margin-top:16px"><button type="button" class="btn btn-danger" data-act="reset">' + ic('reset') + 'Mintaadatok visszaállítása</button></div></section>' +
       '<section class="card card-pad" aria-labelledby="h-hol"><div class="card-head"><h2 id="h-hol">Hol vannak az adatok?</h2></div>' +
-        '<p class="muted" style="font-size:14px">Minden adat ebben a böngészőben marad, szerverre nem kerül semmi. A mintacégek kitaláltak, a nevük, a telefonszámuk és az e-mail címük nem valódi.</p></section>' +
+        '<p class="muted" style="font-size:14px">Minden adat ebben a böngészőben marad, szerverre nem kerül semmi. A mintacégek kitaláltak, a nevük, a telefonszámuk és az e-mail-címük nem valódi.</p></section>' +
       '</div>';
   }
 
   function notFound() {
-    setTop('Nincs ilyen partner', '', '');
-    view.innerHTML = '<div class="empty"><b>Ez a partner már nincs az adatbázisban</b>Lehet, hogy törölte, vagy visszaállította a mintaadatokat.<div style="margin-top:14px"><button type="button" class="btn" data-go="partnerek">Vissza a listához</button></div></div>';
+    setTop('Az adatlap nem található', '', '');
+    view.innerHTML = '<div class="empty"><b>Ez az adatlap már nincs az adatbázisban</b>Valószínűleg törlődött, vagy közben visszaálltak a mintaadatok.<div style="margin-top:14px"><button type="button" class="btn" data-go="partnerek">Vissza a listához</button></div></div>';
   }
 
   /* ---- műveletek */
   function exportCsv(list, name) {
     var rows = [['Cégnév', 'Szakma', 'Megye', 'Létszám (fő)', 'Szabad kapacitás ettől', 'Szabad kapacitás (fő)', 'Jogosultságok és igazolások',
-      'Korábbi közös munkák', 'Kapcsolattartó', 'Telefon', 'E-mail', 'Saját értékelés (1-5)', 'Utolsó közös munka', 'Belső megjegyzés']];
+      'Korábbi közös munkák', 'Kapcsolattartó', 'Telefon', 'E-mail', 'Saját értékelés (1–5)', 'Utolsó közös munka', 'Belső megjegyzés']];
     list.forEach(function (p) {
       rows.push([p.nev, p.szakma, p.megye, p.letszam, A.fmtDate(p.szabadTol), p.szabadFo, (p.jog || []).join(', '), (p.munkak || []).join(', '),
         p.kapcsolat, p.telefon, p.email, p.ertekeles, A.fmtDate(p.utolso), p.megjegyzes]);
@@ -383,17 +402,17 @@
     var start = A.addDays(Math.max(21, (freeIn(p) || 0)));
     var due = A.addDays(10);
     var n = freeIn(p);
-    var cap = n == null ? '' : n <= 0 ? 'A nyilvántartásunk szerint jelenleg ' + p.szabadFo + ' fő szabad kapacitásuk van, ezért gondoltunk Önökre.' :
-      'A nyilvántartásunk szerint ' + A.fmtDateLong(p.szabadTol) + ' után ' + p.szabadFo + ' fő szabad kapacitásuk lesz, ezért gondoltunk Önökre.';
+    var cap = n == null ? '' : n <= 0 ? 'Úgy tudjuk, hogy most ' + p.szabadFo + ' fős csapattal tudnának kezdeni, ezért gondoltunk Önökre.' :
+      'Úgy tudjuk, hogy ' + A.fmtDateTol(p.szabadTol) + ' ' + p.szabadFo + ' fős csapattal tudnának kezdeni, ezért gondoltunk Önökre.';
     var work = WORK[p.szakma] || (p.szakma.toLowerCase() + ' munkák');
     var body = 'Tisztelt Partnerünk!\n\n' +
-      article(OWN) + ' ' + OWN + ' ajánlatot kér Önöktől a ' + PROJECT.name + ' projektben (' + PROJECT.place + ') az alábbi munkára.\n\n' +
+      article(PROJECT.name) + ' ' + PROJECT.name + ' projektben (' + PROJECT.place + ') az alábbi munkára kérünk Önöktől ajánlatot.\n\n' +
       p.szakma + '\n' + work.charAt(0).toUpperCase() + work.slice(1) + '.\n\n' +
       'A munkát várhatóan ' + A.fmtDateLong(start) + ' körül kezdenénk. ' + cap + '\n\n' +
       'Kérjük, ajánlatukat ' + A.fmtDateIg(due) + ' küldjék meg tételes bontásban, a vállalási határidővel együtt. A tervdokumentációt és a műszaki leírást kérésre átküldjük.\n\n' +
-      'Kérdés esetén keressenek bátran.\n\nÜdvözlettel\nProjektvezető\n' + OWN;
+      'Ha kérdésük van, keressenek bátran.\n\nÜdvözlettel\nProjektvezető\n' + OWN;
     A.draftDialog({
-      title: 'Ajánlatkérő levél', to: p.email || 'ajanlat@pelda.hu', subject: 'Ajánlatkérés – ' + p.szakma + ' – ' + PROJECT.name,
+      title: 'Ajánlatkérő levél', to: p.email || 'ajanlat@pelda.hu', subject: 'Ajánlatkérés – ' + p.szakma.toLowerCase() + ' – ' + PROJECT.name,
       body: body, file: 'ajanlatkeres-' + A.slug(p.nev)
     });
   }
@@ -414,10 +433,10 @@
     else if (act === 'csv-all') exportCsv(store.all().sort(function (a, b) { return a.nev.localeCompare(b.nev, 'hu'); }), 'alvallalkozok-' + A.today() + '.csv');
     else if (act === 'ajanlat' && p) offer(p);
     else if (act === 'torles' && p) {
-      A.confirm({ title: 'Partner törlése', text: 'Biztosan törli ' + article(p.nev).toLowerCase() + ' ' + p.nev + ' adatlapját? A törlés ebből a böngészőből végleg eltávolítja.', ok: 'Törlés', danger: true })
-        .then(function (ok) { if (!ok) return; store.remove(p.id); counts(); A.toast('A partner törölve.'); A.go('partnerek'); });
+      A.confirm({ title: 'Partner törlése', text: 'Biztosan törli ' + article(p.nev).toLowerCase() + ' ' + p.nev + ' adatlapját? Az adatlap ebből a böngészőből véglegesen törlődik.', ok: 'Törlés', danger: true })
+        .then(function (ok) { if (!ok) return; store.remove(p.id); counts(); A.toast('Az adatlap törölve.'); A.go('partnerek'); });
     } else if (act === 'reset') {
-      A.confirm({ title: 'Mintaadatok visszaállítása', text: 'A saját módosításai törlődnek, és az eredeti huszonnégy mintapartner áll vissza.', ok: 'Visszaállítás', danger: true })
+      A.confirm({ title: 'Mintaadatok visszaállítása', text: 'A saját módosításai törlődnek, és az eredeti 24 mintapartner áll vissza.', ok: 'Visszaállítás', danger: true })
         .then(function (ok) { if (!ok) return; store.reset(); counts(); A.toast('A mintaadatok visszaálltak.'); renderData(); A.focusTitle(); });
     }
   });

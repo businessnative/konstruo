@@ -19,7 +19,10 @@ import json
 import mimetypes
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # kit-layer adjustments for the artifact frame (applied before assets are inlined)
@@ -35,21 +38,68 @@ KIT_PATCH = {
         ("'\" target=\"_top\">A projekt leírása", "'\" target=\"_blank\" rel=\"noopener\">A projekt leírása"),
     ],
 }
+# only for a module that embeds sample recordings: they are packed as MP3 (see data_uri), so the
+# sample file name and type follow. Older sessions saved with a .m4a name still find their recording.
+KIT_PATCH_AUDIO = [
+    ("out.audioFileName = 'heti_kooperacio_minta_' + n + '.m4a';", "out.audioFileName = 'heti_kooperacio_minta_' + n + '.mp3';"),
+    ("new Blob(['konstruo-minta-' + n], { type: 'audio/mp4' })", "new Blob(['konstruo-minta-' + n], { type: 'audio/mpeg' })"),
+    ("/minta_(\\d)\\.m4a$/", "/minta_(\\d)\\.(?:m4a|mp3)$/"),
+    ("'heti_kooperacio_minta_1.m4a', { type: 'audio/mp4' }", "'heti_kooperacio_minta_1.mp3', { type: 'audio/mpeg' }"),
+]
 CUR = '"object"==typeof document?document.currentScript:void 0'
 MIME = {'.woff2': 'font/woff2', '.woff': 'font/woff', '.svg': 'image/svg+xml',
         '.png': 'image/png', '.ico': 'image/x-icon', '.m4a': 'audio/mp4',
         '.mp3': 'audio/mpeg', '.jpg': 'image/jpeg', '.webp': 'image/webp'}
 
 
+# claude.ai public sharing reviews every embedded file and accepts only these types
+# (fonts and SVG pass as well); anything else makes the artifact private-only
+SHAREABLE = {'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml',
+             'video/mp4', 'video/webm', 'audio/mpeg', 'audio/wav', 'font/woff2', 'font/woff'}
+
+
+def ffmpeg_bin():
+    found = shutil.which('ffmpeg')
+    if found:
+        return found
+    cache = os.path.expanduser('~/Library/Caches/ffmpeg-static-nodejs')
+    for dp, _, fns in os.walk(cache):
+        if 'ffmpeg' in fns:
+            return os.path.join(dp, 'ffmpeg')
+    sys.exit('ffmpeg not found: needed to convert the .m4a sample recordings to MP3')
+
+
+def mp3_bytes(path):
+    """AAC (.m4a) is not shareable: re-encode as MP3 (speech, mono, 48 kbit/s), bit-exact so a
+    rebuild gives the same bytes. The module folder keeps its .m4a files."""
+    with tempfile.TemporaryDirectory() as tmp:
+        out = os.path.join(tmp, 'a.mp3')
+        subprocess.run([ffmpeg_bin(), '-v', 'error', '-nostdin', '-i', path, '-vn', '-map_metadata', '-1',
+                        '-ac', '1', '-ar', '22050', '-c:a', 'libmp3lame', '-b:a', '48k',
+                        '-fflags', '+bitexact', '-flags:a', '+bitexact', '-id3v2_version', '0', out], check=True)
+        with open(out, 'rb') as f:
+            return f.read()
+
+
 def data_uri(path):
     ext = os.path.splitext(path)[1].lower()
-    mime = MIME.get(ext) or mimetypes.guess_type(path)[0] or 'application/octet-stream'
-    with open(path, 'rb') as f:
-        uri = f'data:{mime};base64,{base64.b64encode(f.read()).decode()}'
+    if ext == '.m4a':
+        raw, mime = mp3_bytes(path), 'audio/mpeg'
+    else:
+        mime = MIME.get(ext) or mimetypes.guess_type(path)[0] or 'application/octet-stream'
+        with open(path, 'rb') as f:
+            raw = f.read()
+    uri = f'data:{mime};base64,{base64.b64encode(raw).decode()}'
     # keep the file name visible as a fragment: the kit stylesheet targets img[src*="brand-logo"]
     if mime.startswith('image/'):
         uri += '#' + os.path.splitext(os.path.basename(path))[0]
     return uri
+
+
+def check_shareable(text, out):
+    bad = sorted(set(re.findall(r'data:([\w.+-]+/[\w.+-]+);base64,', text)) - SHAREABLE)
+    if bad:
+        sys.exit(f'{out}: embedded file type not accepted for public sharing on claude.ai: {", ".join(bad)}')
 
 
 def esc_script(js):
@@ -130,6 +180,11 @@ def pack_static(root, out, title_arg):
                 if old not in js:
                     print(f'  ! kit/{name}.js: pattern not found: {old[:60]}')
                 js = js.replace(old, new)
+            if name == 'demo' and os.path.isdir(os.path.join(root, 'k', 'audio')):
+                for old, new in KIT_PATCH_AUDIO:
+                    if old not in js:
+                        print(f'  ! kit/demo.js: pattern not found: {old[:60]}')
+                    js = js.replace(old, new)
         # an inline script runs where it stands: defer/async have no meaning there
         attrs = re.sub(r'\s(?:defer|async)(?:="[^"]*")?', '', attrs)
         return f'<script{attrs}>{esc_script(js)}</script>'
@@ -156,6 +211,7 @@ def pack_static(root, out, title_arg):
     left = re.findall(r'\s(?:src|href)="((?!data:|#|blob:|https?:)[^"]+)"', markup)
     if left:
         sys.exit(f'local reference left in the HTML: {left[:3]}')
+    check_shareable(html, out)
 
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     with open(out, 'w', encoding='utf-8') as f:
@@ -254,7 +310,10 @@ def main():
     kit = {}
     for m in re.finditer(r'<script defer src="/k/([a-z]+)\.js[^"]*"([^>]*)></script>', html):
         kit[m.group(1)] = (open(os.path.join(root, 'k', m.group(1) + '.js'), encoding='utf-8').read(), m.group(2))
+    audio_rules = KIT_PATCH_AUDIO if os.path.isdir(os.path.join(root, 'k', 'audio')) else []
     for name, rules in KIT_PATCH.items():
+        if name == 'demo':
+            rules = rules + audio_rules
         if name in kit:
             js, extra = kit[name]
             for old, new in rules:
@@ -316,9 +375,11 @@ def main():
         if name != 'demo':
             parts.append(f'<script{extra}>{esc_script(inline_assets(js))}</script>')
 
+    text = '\n'.join(parts)
+    check_shareable(text, out)
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     with open(out, 'w', encoding='utf-8') as f:
-        f.write('\n'.join(parts))
+        f.write(text)
     print(f'{out}: {os.path.getsize(out)/1e6:.2f} MB, {len(chunks)+1} chunks, {len(uri_cache)} assets inlined')
 
 

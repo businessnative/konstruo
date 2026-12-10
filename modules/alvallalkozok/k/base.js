@@ -44,11 +44,20 @@
     var p = s.split('-');
     return p[0] + '. ' + MONTHS[+p[1] - 1] + ' ' + (+p[2]) + '.';
   };
-  /* „2026. december 22-ig” – a magyar toldalék a nap számához igazodik */
+  /* „2026. december 22-ig”, de „2027. január 1-jéig” (elsejéig): a magyar toldalék a nap számához igazodik */
   A.fmtDateIg = function (s) {
     if (!s) return '';
     var p = s.split('-'), d = +p[2];
-    return p[0] + '. ' + MONTHS[+p[1] - 1] + ' ' + d + '-ig';
+    return p[0] + '. ' + MONTHS[+p[1] - 1] + ' ' + d + (d === 1 ? '-jéig' : '-ig');
+  };
+  /* „2026. december 28-ától”: a rag a nap sorszámnevének hangrendjéhez igazodik
+     (elsejétől, másodikától, negyedikétől, huszonegyedikétől, harmincadikától) */
+  var TOL_BACK = [2, 3, 6, 8, 13, 16, 18, 20, 23, 26, 28, 30];
+  A.dayTol = function (d) { d = +d; return d + '-' + (d === 1 ? 'jétől' : TOL_BACK.indexOf(d) > -1 ? 'ától' : 'étől'); };
+  A.fmtDateTol = function (s) {
+    if (!s) return '';
+    var p = s.split('-');
+    return p[0] + '. ' + MONTHS[+p[1] - 1] + ' ' + A.dayTol(p[2]);
   };
   /* relatív idő a mai naphoz képest: „Most szabad”, „5 nap múlva”, „3 hét múlva” (toldalék nélkül, mindig helyes) */
   A.relDays = function (n) {
@@ -296,7 +305,7 @@
     var body = '<div class="field"><label class="lbl" for="dl-to">Címzett</label><input class="input" id="dl-to" type="text" readonly value="' + A.esc(o.to) + '"></div>' +
       '<div class="field"><label for="dl-subj">Tárgy</label><input id="dl-subj" class="input" value="' + A.esc(o.subject) + '"></div>' +
       '<div class="field"><label for="dl-body">Levél</label><textarea id="dl-body" class="input draft">' + A.esc(o.body) + '</textarea></div>' +
-      '<p class="hint">' + A.esc(o.hint || 'Az app nem küld levelet. A vázlatot a saját levelezőjéből küldheti el.') + '</p>';
+      '<p class="hint">' + A.esc(o.hint || 'Az eszköz nem küld levelet. A vázlatot a saját levelezőprogramjából küldheti el.') + '</p>';
     function cur(box) {
       return { subj: box.querySelector('#dl-subj').value, text: box.querySelector('#dl-body').value };
     }

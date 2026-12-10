@@ -12,6 +12,18 @@
 .ad-ico svg{width:26px;height:26px}
 .ad-ico.lg{width:72px;height:72px;border-radius:14px}
 .ad-ico.lg svg{width:38px;height:38px}
+/* fénykép a mintahirdetéseken: a kártya tetején kifutó kép, a részletlapon nagyobb, lekerekített kép */
+.item.has-photo{padding-top:0}
+.ad-photo{position:relative;flex:none;width:calc(100% + 40px);margin:0 -20px 2px;aspect-ratio:16/10;overflow:hidden;border-radius:11px 11px 0 0;background:var(--a-card2)}
+.ad-photo::after{content:"";position:absolute;inset:0;box-shadow:inset 0 -1px 0 var(--a-line);pointer-events:none}
+.ad-photo img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.item.has-photo:hover .ad-photo img,.item.has-photo:focus-within .ad-photo img{transform:scale(1.035)}
+.is-off .ad-photo img,.d-photo.is-sold img{filter:grayscale(.7)}
+.d-photo{margin:0 0 16px}
+.d-photo img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:12px;border:1px solid var(--a-line);background:var(--a-card2)}
+.d-photo figcaption{margin-top:8px;font-size:12px;color:var(--a-mute)}
+@media (prefers-reduced-motion:reduce){.ad-photo img{transition:none}.item.has-photo:hover .ad-photo img,.item.has-photo:focus-within .ad-photo img{transform:none}}
+@media print{.ad-photo,.d-photo{display:none}}
 .ad-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}
 .ad-price b{font:700 18px/1.2 var(--a-font);color:#fff;letter-spacing:-.01em}
 .ad-price .per{font-size:13px;color:var(--a-mute)}
@@ -20,7 +32,7 @@
 .ad-price .deal{font-size:16px}
 .ad-extra{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--a-mute)}
 .ad-extra .pa{color:#7FD1AE}
-.own-acts{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid var(--a-line)}
+.own-acts{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid var(--a-line);margin-top:auto}
 .filters .f-check{grid-column:1/-1;margin-top:-4px}
 .filters-attr{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;align-items:end}
 .filters-attr:empty{display:none}

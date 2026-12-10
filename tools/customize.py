@@ -11,6 +11,7 @@ Changes, in every module:
     builds ship with an eight-module bar), and the tool formerly called "Projektvezető" is shown
     as "Projektpult" (bar, the module's own title, heading and <title>; the role keeps its name)
   - optionally (--demo-links), the module bar of the unpacked web demos points at the given addresses
+  - Ártükör: the prerendered page text is aligned with the client data (PRERENDER_FIX, React error #425)
 
 Output: custom/modules/<module>/ — then build with
   KONSTRUO_SRC=custom/modules KONSTRUO_BRAND="<name>" sh tools/build-all.sh
@@ -50,6 +51,45 @@ TOOL_NAMES = [
     ('fejlesztes', 'description:"Projektvezető alkalmazás', 'description:"Projektpult alkalmazás'),
     ('fejlesztes', 'megjelenjen a projektvezetőben', 'megjelenjen a Projektpultban'),
 ]
+
+# Prerendered text that must equal what the app renders on the client (React hydration, error #425).
+# Cause: the old name-anonymising pass replaced strings in the raw files. In index.html the text is plain
+# UTF-8, so "Duna Tower Irodaház" -> "Horizont Irodaház" and "Budapest, XIII. kerület" -> "Budapest" matched;
+# in the minified JS the same strings are written with \xNN escapes ("Irodah\xe1z", "ker\xfclet"), so only
+# the shorter "Duna Tower" -> "Horizont Center" matched there. The client therefore renders
+# "Horizont Center Irodaház — Budapest, XIII. kerület, Váci út 168." over a prerendered
+# "Horizont Irodaház — Budapest, Váci út 168.", and React throws #425 (then #418/#423) on every load.
+# The prerendered HTML is aligned to the client data, so what visitors see after loading stays the same.
+# Each rule: (module, file name, guard that must be in the module's JS, old, new); old must match once.
+PRERENDER_JS_GUARD = 'nev:"Horizont Center Irodah\\xe1z",helyszin:"Budapest, XIII. ker\\xfclet, V\\xe1ci \\xfat 168."'
+PRERENDER_FIX = [
+    ('artukor', 'index.html',  # header subtitle: active project — location
+     'truncate">Horizont Irodaház<!-- --> — <!-- -->Budapest, Váci út 168.</p>',
+     'truncate">Horizont Center Irodaház<!-- --> — <!-- -->Budapest, XIII. kerület, Váci út 168.</p>'),
+    ('artukor', 'index.html',  # first project card title
+     'text-white text-sm">Horizont Irodaház</h3>',
+     'text-white text-sm">Horizont Center Irodaház</h3>'),
+]
+
+
+def fix_prerender(out):
+    """Apply PRERENDER_FIX; stop if the client data or a prerendered string is not the expected one."""
+    for mod in sorted({r[0] for r in PRERENDER_FIX}):
+        mdir = os.path.join(out, mod)
+        if not os.path.isdir(mdir):
+            continue
+        js = ''.join(open(os.path.join(dp, fn), encoding='utf-8').read()
+                     for dp, _, fns in os.walk(mdir) for fn in fns if fn.endswith('.js'))
+        if PRERENDER_JS_GUARD not in js:
+            sys.exit(f'Az {mod} modul mintaadata nem a várt alakú, az előre renderelt szöveg igazítása kimarad')
+        for where, fn, old, new in PRERENDER_FIX:
+            if where != mod:
+                continue
+            p = os.path.join(mdir, fn)
+            s = open(p, encoding='utf-8').read()
+            if s.count(old) != 1:
+                sys.exit(f'Az előre renderelt szöveg igazításának mintája nem található ({mod}/{fn}): {old}')
+            open(p, 'w', encoding='utf-8').write(s.replace(old, new))
 
 
 def ascii_name(name):
@@ -191,6 +231,7 @@ def main():
         if not isinstance(links, dict) or not all(isinstance(v, str) and v.startswith('https://') for v in links.values()):
             sys.exit('A --demo-links fájl modul → https-cím párokat tartalmazzon')
     upgraded = upgrade_kit(a.out)
+    fix_prerender(a.out)
     tool_hits = {i: 0 for i in range(len(TOOL_NAMES))}
     name_js, name_html = js_text(a.name), html.escape(a.name)
     file_name = ascii_name(a.name) + '_'

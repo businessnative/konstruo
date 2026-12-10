@@ -7,7 +7,7 @@
   var A = window.KApp, M = window.APM, esc = A.esc, ic = A.icon;
   var OWN = { nev: 'Konstruo Kft.', szerep: 'Projektvezető', telefon: '+36 1 000 0200', email: 'projektvezeto@konstruo.hu' };
   var APP_TITLE = document.title; // a brand name lives only in index.html <title> (customize.py / --title rename it)
-  var LEGAL = 'Az anyag állapotáért és az adásvételért a hirdető és a vevő felel. Az Anyagpiac a feleket köti össze, fizetést nem kezel.';
+  var LEGAL = 'Az anyag állapotáért és az adásvételért az átadó és az átvevő felel. Az Anyagpiac a feleket köti össze, fizetést nem kezel.';
 
   /* ---- tárolás: verziózott kulcsok; a v1 (első változat) adatai egyszer átkerülnek a v2-be */
   var KEY = 'konstruo-anyagpiac-v2', KEY_V1 = 'konstruo-anyagpiac-v1', KEY_SET = KEY + '-beallitas';
@@ -97,7 +97,11 @@
   function atvText(a) { a = a || []; return a.length === 2 ? 'Személyesen vagy szállítással' : a[0] === 'szallitas' ? 'Szállítással' : 'Személyesen'; }
   function rel(n) { return n === 0 ? 'ma' : n === 1 ? 'tegnap' : n + ' napja'; }
   function ago(s) { return rel(Math.max(0, -A.daysFromToday(s))); }
-  function ft(n) { return n == null ? 'megegyezés szerint' : A.fmtFt(n); }
+  /* az árak nettó árak: minden nem nulla Ft-összeg mellett „+ áfa” áll */
+  var VAT = ' + áfa';
+  function siteLabel(s) { var tn = (M.TIPUSN[s.tipus] || '').toLowerCase(); return s.nev + (tn && A.fold(s.nev).indexOf(A.fold(tn)) < 0 ? ' (' + tn + ')' : ''); }
+  function ft(n) { return n == null ? 'megegyezés szerint' : A.fmtFt(n) + (+n ? VAT : ''); }
+  function unitOf(h, m) { m = m || h.armod; return m === 'egyben' ? ' egyben' : m === 'csomag' ? '/csomag' : '/' + h.egyseg; }
   /* ügylet összege: az ingyen elvitt tételnél „Ingyen”, nem „0 Ft” */
   function amt(n) { return n === 0 ? 'Ingyen' : ft(n); }
   function forMe(h) { return !h.sajat && h.partnerNekem > 0 ? Object.assign({}, h, { partnerAr: h.partnerNekem }) : h; }
@@ -111,17 +115,17 @@
     var main;
     if (h.armod === 'ingyen') main = '<div class="ad-price"><b class="free">Ingyen elvihető</b></div>';
     else if (h.armod === 'megegyezes') main = '<div class="ad-price"><b class="deal">Ár megegyezés szerint</b><small>Kérjen ajánlatot a hirdetőtől</small></div>';
-    else if (h.armod === 'egyben') main = '<div class="ad-price"><b class="price">' + A.fmtFt(h.ar) + '</b><span class="per">egyben</span>' + (big ? '' : '<small>A teljes tétel ára</small>') + '</div>';
-    else if (h.armod === 'csomag') main = '<div class="ad-price"><b class="price">' + A.fmtFt(h.ar) + '</b><span class="per">/ csomag</span><small>Csomagonként ' + esc(qtyOf(h.csomag, h)) + ', összesen ' + esc(A.fmtFt(M.priceFor(h, st.avail, false).sub)) + '</small></div>';
-    else main = '<div class="ad-price"><b class="price">' + A.fmtFt(h.ar) + '</b><span class="per">/ ' + esc(h.egyseg) + '</span><small>Összesen ' + A.fmtFt(M.priceFor(h, st.avail, false).sub) + '</small></div>';
-    if (h.armod === 'egyseg') (h.lepcso || []).forEach(function (t) { if (+t[0] > 0 && +t[1] > 0) extra.push('<span>' + esc(qtyOf(t[0], h)) + '-től ' + esc(A.fmtFt(t[1])) + ' / ' + esc(h.egyseg) + '</span>'); });
-    if (!h.sajat && h.partnerNekem > 0) extra.push('<span class="pa">Partnerár Önnek ' + esc(A.fmtFt(h.partnerNekem)) + (h.armod === 'egyben' ? ' egyben' : h.armod === 'csomag' ? ' / csomag' : ' / ' + esc(h.egyseg)) + (p.sub != null ? ', összesen ' + esc(A.fmtFt(p.sub)) : '') + '</span>');
-    if (h.sajat && big && h.partnerAr > 0) extra.push('<span class="pa">Megbízható partnereknek ' + esc(A.fmtFt(h.partnerAr)) + (h.armod === 'egyben' ? ' egyben' : h.armod === 'csomag' ? ' / csomag' : ' / ' + esc(h.egyseg)) + '</span>');
+    else if (h.armod === 'egyben') main = '<div class="ad-price"><b class="price">' + A.fmtFt(h.ar) + '</b><span class="per">egyben' + VAT + '</span>' + (big ? '' : '<small>A teljes tétel ára</small>') + '</div>';
+    else if (h.armod === 'csomag') main = '<div class="ad-price"><b class="price">' + A.fmtFt(h.ar) + '</b><span class="per">/csomag' + VAT + '</span><small>Csomagonként ' + esc(qtyOf(h.csomag, h)) + ', összesen ' + esc(ft(M.priceFor(h, st.avail, false).sub)) + '</small></div>';
+    else main = '<div class="ad-price"><b class="price">' + A.fmtFt(h.ar) + '</b><span class="per">/' + esc(h.egyseg) + VAT + '</span><small>Összesen ' + esc(ft(M.priceFor(h, st.avail, false).sub)) + '</small></div>';
+    if (h.armod === 'egyseg') (h.lepcso || []).forEach(function (t) { if (+t[0] > 0 && +t[1] > 0) extra.push('<span>' + esc(qtyOf(t[0], h)) + '-től ' + esc(A.fmtFt(t[1]) + '/' + h.egyseg + VAT) + '</span>'); });
+    if (!h.sajat && h.partnerNekem > 0) extra.push('<span class="pa">Partnerár Önnek ' + esc(A.fmtFt(h.partnerNekem) + unitOf(h) + VAT) + (p.sub != null ? ', összesen ' + esc(ft(p.sub)) : '') + '</span>');
+    if (h.sajat && big && h.partnerAr > 0) extra.push('<span class="pa">Megbízható partnereknek ' + esc(A.fmtFt(h.partnerAr) + unitOf(h) + VAT) + '</span>');
     return main + (extra.length ? '<div class="ad-extra">' + extra.join('') + '</div>' : '');
   }
   function priceText(h) {
-    return h.armod === 'ingyen' ? 'ingyen elvihető' : h.armod === 'megegyezes' ? 'ár megegyezés szerint' : h.armod === 'egyben' ? A.fmtFt(h.ar) + ' egyben' :
-      h.armod === 'csomag' ? A.fmtFt(h.ar) + '/csomag (' + qtyOf(h.csomag, h) + ')' : A.fmtFt(h.ar) + '/' + h.egyseg;
+    return h.armod === 'ingyen' ? 'ingyen elvihető' : h.armod === 'megegyezes' ? 'ár megegyezés szerint' : h.armod === 'egyben' ? A.fmtFt(h.ar) + ' egyben' + VAT :
+      h.armod === 'csomag' ? A.fmtFt(h.ar) + '/csomag' + VAT + ' (' + qtyOf(h.csomag, h) + ')' : A.fmtFt(h.ar) + '/' + h.egyseg + VAT;
   }
   function stateBadges(h) {
     var st = h._st;
@@ -215,7 +219,7 @@
     var pool = D().listings.filter(function (h) { return h.kat === S.kat && !expired(h); });
     return M.attrsOf(S.kat).filter(function (d) { return d.filter; }).map(function (d) {
       var opts;
-      if (d.type === 'date') opts = [['30', 'Legalább 30 napig jó'], ['60', 'Legalább 60 napig jó'], ['90', 'Legalább 90 napig jó']];
+      if (d.type === 'date') opts = [['30', 'Legalább 30 napig felhasználható'], ['60', 'Legalább 60 napig felhasználható'], ['90', 'Legalább 90 napig felhasználható']];
       else {
         var seen = {};
         pool.forEach(function (h) { var v = h.attr[d.key]; if (v != null && v !== '') seen[String(v)] = M.attrText(d, v); });
@@ -263,10 +267,25 @@
     renderResults();
   }
 
+  /* fénykép: a jelölésbe csak az azonosító kerül, a képet a fillPhotos teszi be a kirajzolás után
+     (így a több száz kilobájtos kép nem megy át minden szűréskor az innerHTML-en) */
+  function photoImg(ph, lazy) {
+    return '<img data-photo="' + esc(ph.id) + '" alt="' + esc(ph.alt) + '" width="800" height="600"' + (lazy ? ' loading="lazy"' : '') + ' decoding="async">';
+  }
+  function photoHtml(ph) {
+    return ph ? '<div class="ad-photo">' + photoImg(ph, true) + '</div>' : '';
+  }
+  function fillPhotos(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('img[data-photo]'), function (img) {
+      var p = window.APIMG && window.APIMG[img.getAttribute('data-photo')];
+      if (p && !img.getAttribute('src')) img.src = p[2];
+    });
+  }
   function card(h) {
     var left = A.daysFromToday(h.eddig), st = h._st;
-    return '<article class="card item' + (isSold(h) ? ' is-off' : '') + '">' +
-      '<div class="ad-top"><div class="ad-ico">' + M.katIcon(h.kat) + '</div><div style="min-width:0">' +
+    var ph = M.photo(h);
+    return '<article class="card item' + (isSold(h) ? ' is-off' : '') + (ph ? ' has-photo' : '') + '">' + photoHtml(ph) +
+      '<div class="ad-top">' + (ph ? '' : '<div class="ad-ico">' + M.katIcon(h.kat) + '</div>') + '<div style="min-width:0">' +
         '<p class="item-sub" style="margin:0 0 2px">' + esc(M.katName(h.kat)) + '</p>' +
         '<h2 class="item-title"><button type="button" class="stretch" data-open="' + esc(h.id) + '">' + esc(h.cim) + '</button></h2>' +
         '<p class="item-sub">' + esc(h.leiras) + '</p></div></div>' +
@@ -281,7 +300,8 @@
     var anyAttr = Object.keys(S.attr).some(function (k) { return S.attr[k]; });
     document.getElementById('count').textContent = list.length + ' hirdetés' + (S.q || S.kat || S.megye || S.ar || anyAttr ? ' a szűrés szerint' : '');
     box.innerHTML = list.length ? '<div class="grid">' + list.map(card).join('') + '</div>' :
-      '<div class="empty"><b>Nincs ilyen hirdetés</b>Próbáljon más szűrést, vagy adjon fel saját hirdetést.</div>';
+      '<div class="empty"><b>Nincs a szűrésnek megfelelő hirdetés</b>Módosítsa a szűrést, vagy adjon fel saját hirdetést.</div>';
+    fillPhotos(box);
   }
 
   /* =========================================================== hirdetésrészlet */
@@ -303,19 +323,21 @@
       if (v == null || v === '') return '';
       if (d.type === 'date') {
         var exp = A.daysFromToday(v);
-        return kvh(d.label, esc(A.fmtDate(v)) + (exp <= 30 ? ' <span class="badge ' + (exp < 0 ? 'badge-rust' : 'badge-warn') + '">' + esc(exp < 0 ? 'Lejárt' : exp === 0 ? 'Ma lejár' : 'Még ' + exp + ' napig jó') + '</span>' : ''));
+        return kvh(d.label, esc(A.fmtDateIg(v)) + (exp <= 30 ? ' <span class="badge ' + (exp < 0 ? 'badge-rust' : 'badge-warn') + '">' + esc(exp < 0 ? 'Lejárt' : exp === 0 ? 'Ma lejár' : 'Még ' + exp + ' napig felhasználható') + '</span>' : ''));
       }
       return kv(d.label, M.attrText(d, v));
     }).join('');
     var deals = h.sajat ? D().deals.filter(function (x) { return x.hirdetes === h.id; }).sort(function (a, b) { return (b.letrehozva || '').localeCompare(a.letrehozva || ''); }) : [];
-    var site = h._site;
+    var site = h._site, ph = M.photo(h);
     view.innerHTML =
       backBtn(back, backLbl) +
-      '<div class="d-head"><div class="d-hero"><div class="ad-ico lg">' + M.katIcon(h.kat) + '</div><div style="min-width:0">' +
+      '<div class="d-head"><div class="d-hero">' + (ph ? '' : '<div class="ad-ico lg">' + M.katIcon(h.kat) + '</div>') + '<div style="min-width:0">' +
         '<p class="item-sub">' + esc(M.katName(h.kat)) + '</p><h2 class="d-title">' + esc(h.cim) + '</h2>' +
         '<div class="tags" style="margin-top:8px">' + stateBadges(h) + '</div></div></div>' +
         '<div class="d-actions">' + acts + '</div></div>' +
       '<div class="detail"><div class="col">' +
+        (ph ? '<figure class="d-photo' + (isSold(h) ? ' is-sold' : '') + '">' + photoImg(ph, false) +
+          '<figcaption>Szemléltető fotó a mintahirdetéshez</figcaption></figure>' : '') +
         sec('h-tetel', 'A tétel', priceHtml(h, true) +
           '<dl class="kv" style="margin-top:16px">' +
           kv(h.sajat ? 'Teljes készlet' : 'Mennyiség', qtyOf(h.menny, h)) + kv('Állapot', M.ALLN[h.allapot] || h.allapot) +
@@ -334,13 +356,14 @@
           '<p class="muted" style="font-size:14px">Erre a tételre még nincs érdeklődés vagy foglalás.</p>') : '') +
       '</div><div class="col">' +
         sec('h-atv', 'Átvétel', '<dl class="kv" style="grid-template-columns:1fr">' +
-          (h.sajat ? kv('Telephely', site ? site.nev + ' (' + (M.TIPUSN[site.tipus] || '') + ')' : 'Nincs megadva') : '') +
+          (h.sajat ? kv('Telephely', site ? siteLabel(site) : 'Nincs megadva') : '') +
           kv('Helyszín', place(h)) + (site ? kv('Átvételi idő', site.ido || '–') : '') + kv('Módja', atvText(h.atvetel)) +
           (site && site.megj ? kv('Tudnivaló', site.megj) : '') + '</dl>') +
         sec('h-hird', 'Hirdető', '<dl class="kv" style="grid-template-columns:1fr">' +
           kv('Cég', h.hirdeto) + kv('Kapcsolattartó', h.szerep || '–') + kv('Telefon', h.telefon || '–') + kv('E-mail', h.email || '–') + '</dl>') +
         '<p class="legal">' + esc(LEGAL) + '</p>' +
       '</div></div>';
+    fillPhotos(view);
   }
 
   /* =========================================================== saját hirdetéseim */
@@ -367,15 +390,16 @@
       '</div></div>' +
       (mine.length ? '<div class="grid">' + mine.map(ownCard).join('') + '</div>' : all.length ?
         '<div class="empty"><b>Ezzel a szűréssel nincs hirdetés</b>Válasszon másik telephelyet vagy állapotot.</div>' :
-        '<div class="empty"><b>Még nincs saját hirdetése</b>A megmaradt anyagot néhány mezővel meghirdetheti.<div style="margin-top:14px"><button type="button" class="btn btn-primary" data-go="uj">' + ic('plus') + 'Új hirdetés</button></div></div>') +
+        '<div class="empty"><b>Még nincs saját hirdetése</b>A megmaradt anyagot néhány mező kitöltésével meghirdetheti.<div style="margin-top:14px"><button type="button" class="btn btn-primary" data-go="uj">' + ic('plus') + 'Új hirdetés</button></div></div>') +
       resetCard();
+    fillPhotos(view);
     document.getElementById('o-site').addEventListener('change', function (e) { S.site = e.target.value; renderOwn(); document.getElementById('o-site').focus(); });
     document.getElementById('o-state').addEventListener('change', function (e) { S.ownState = e.target.value; renderOwn(); document.getElementById('o-state').focus(); });
   }
   function ownCard(h) {
-    var st = h._st, soldOut = st.soldOut;
-    return '<article class="card item' + (isSold(h) ? ' is-off' : '') + '">' +
-      '<div class="ad-top"><div class="ad-ico">' + M.katIcon(h.kat) + '</div><div style="min-width:0">' +
+    var st = h._st, soldOut = st.soldOut, ph = M.photo(h);
+    return '<article class="card item' + (isSold(h) ? ' is-off' : '') + (ph ? ' has-photo' : '') + '">' + photoHtml(ph) +
+      '<div class="ad-top">' + (ph ? '' : '<div class="ad-ico">' + M.katIcon(h.kat) + '</div>') + '<div style="min-width:0">' +
         '<h2 class="item-title"><button type="button" class="title-link" data-open="' + esc(h.id) + '">' + esc(h.cim) + '</button></h2>' +
         '<p class="item-sub">' + esc(h._site ? h._site.nev : 'Telephely nélkül') + ' · ' + esc(placeShort(h)) + '</p></div></div>' +
       '<div class="tags">' + (isSold(h) ? '<span class="badge badge-rust">Elkelt</span>' : expired(h) ? '<span class="badge badge-warn">Lejárt</span>' : '<span class="badge badge-ok">Aktív</span>') +
@@ -394,8 +418,8 @@
   function resetCard() {
     var n = store.changed() + siteStore.changed() + partnerStore.changed() + dealStore.changed();
     return '<section class="card card-pad" aria-labelledby="h-reset" style="margin-top:8px"><div class="card-head"><h2 id="h-reset">Mintaadatok</h2></div>' +
-      '<p class="muted" style="font-size:14px">' + (n ? 'Eddig ' + n + ' módosítást mentett ebben a böngészőben. A visszaállítás után az eredeti harminc mintahirdetés, a négy telephely, az öt partner és a tíz mintaügylet látszik.' :
-        'Most az eredeti harminc mintahirdetés, a négy telephely, az öt partner és a tíz mintaügylet látszik, saját módosítás nincs.') + '</p>' +
+      '<p class="muted" style="font-size:14px">' + (n ? 'Eddig ' + n + ' módosítást mentett ebben a böngészőben. A visszaállítás után újra az eredeti 30 mintahirdetés, 4 telephely, 5 partner és 10 mintaügylet jelenik meg.' :
+        'Most az eredeti mintaadatok látszanak (30 hirdetés, 4 telephely, 5 partner, 10 ügylet), saját módosítás nélkül.') + '</p>' +
       '<div style="margin-top:16px"><button type="button" class="btn btn-danger" data-act="reset">' + ic('reset') + 'Mintaadatok visszaállítása</button></div></section>';
   }
 
@@ -446,11 +470,11 @@
           [['egyseg', 'Egységár'], ['egyben', 'Egyben, a teljes tétel'], ['csomag', 'Csomagár'], ['ingyen', 'Ingyen elvihető'], ['megegyezes', 'Megegyezés szerint']].map(function (o) {
             return '<label class="check"><input type="radio" name="armod" value="' + o[0] + '"' + (d.armod === o[0] ? ' checked' : '') + '>' + esc(o[1]) + '</label>';
           }).join('') + '</div></fieldset>' +
-        f('ar', 'Ár (Ft)', inp('ar', d.armod === 'ingyen' || d.armod === 'megegyezes' ? '' : d.ar, 'number', 'min="0" step="1" inputmode="numeric"' + (d.armod === 'ingyen' || d.armod === 'megegyezes' ? ' disabled' : '')), '', '<span id="ar-hint"></span>') +
+        f('ar', 'Ár (Ft + áfa)', inp('ar', d.armod === 'ingyen' || d.armod === 'megegyezes' ? '' : d.ar, 'number', 'min="0" step="1" inputmode="numeric"' + (d.armod === 'ingyen' || d.armod === 'megegyezes' ? ' disabled' : '')), '', '<span id="ar-hint"></span>') +
         f('csomag', 'Csomagméret (egységben)', inp('csomag', d.csomag || '', 'number', 'min="0" step="any" inputmode="decimal"'), 'p-csomag', 'Hány egység van egy csomagban, például 10 m².') +
         f('lepcsoMin', 'Mennyiségi kedvezmény ettől', inp('lepcsoMin', tier[0], 'number', 'min="0" step="any" inputmode="decimal"'), 'p-lepcso', 'Ennyi egységtől érvényes a kedvezményes ár. Üresen hagyható.') +
-        f('lepcsoAr', 'Kedvezményes egységár (Ft)', inp('lepcsoAr', tier[1], 'number', 'min="0" step="1" inputmode="numeric"'), 'p-lepcso') +
-        f('partnerAr', 'Ár megbízható partnereknek (Ft)', inp('partnerAr', d.partnerAr || '', 'number', 'min="0" step="1" inputmode="numeric"'), 'p-partner', 'A Partnerek között felvett cégek ezt az árat kapják. Üresen hagyható.') +
+        f('lepcsoAr', 'Kedvezményes egységár (Ft + áfa)', inp('lepcsoAr', tier[1], 'number', 'min="0" step="1" inputmode="numeric"'), 'p-lepcso') +
+        f('partnerAr', 'Ár megbízható partnereknek (Ft + áfa)', inp('partnerAr', d.partnerAr || '', 'number', 'min="0" step="1" inputmode="numeric"'), 'p-partner', 'A Partnerek között felvett cégek ezt az árat kapják. Üresen hagyható.') +
         f('elsobbseg', 'Elsőbbség a partnereknek eddig', inp('elsobbseg', d.elsobbseg || '', 'date', 'min="' + A.today() + '"'), '', 'Eddig a napig a megbízható partnerek foglalhatnak elsőként. Üresen hagyható.') +
         '<h2 class="wide form-sec">Kapcsolattartó</h2>' +
         f('szerep', 'Kapcsolattartó szerepköre', '<select id="i-szerep" name="szerep" class="input">' + A.options(roles, d.szerep) + '</select>') +
@@ -469,7 +493,7 @@
       form.querySelectorAll('.p-lepcso').forEach(function (e) { e.hidden = m !== 'egyseg'; });
       form.querySelectorAll('.p-partner').forEach(function (e) { e.hidden = m === 'ingyen' || m === 'megegyezes'; });
       document.getElementById('ar-hint').textContent = { egyseg: 'Egy egység ára.', egyben: 'A teljes tétel ára.', csomag: 'Egy csomag ára.', ingyen: 'Ingyen elvihető anyaghoz nem kell ár.', megegyezes: 'Az árat az érdeklődővel egyezteti.' }[m];
-      document.querySelector('label[for="i-partnerAr"]').textContent = m === 'egyben' ? 'Ár megbízható partnereknek, a teljes tétel (Ft)' : m === 'csomag' ? 'Csomagár megbízható partnereknek (Ft)' : 'Egységár megbízható partnereknek (Ft)';
+      document.querySelector('label[for="i-partnerAr"]').textContent = m === 'egyben' ? 'Partnerár a teljes tételre (Ft + áfa)' : m === 'csomag' ? 'Csomagár megbízható partnereknek (Ft + áfa)' : 'Egységár megbízható partnereknek (Ft + áfa)';
     }
     modeUi();
     form.addEventListener('change', function (e) {
@@ -490,26 +514,26 @@
       if (!v.cim) err('cim', 'Adja meg, milyen anyagot hirdet.');
       if (!v.kat) err('kat', 'Válasszon kategóriát.');
       if (!(menny > 0)) err('menny', 'A mennyiség legyen nullánál nagyobb.');
-      else if (h && menny < used - 1e-9) err('menny', 'A mennyiség nem lehet kevesebb, mint ami már eladva vagy foglalva van (' + qtyOf(used, h) + ').');
+      else if (h && menny < used - 1e-9) err('menny', 'A mennyiség nem lehet kevesebb a már eladott vagy lefoglalt mennyiségnél (' + qtyOf(used, h) + ').');
       if (mode !== 'ingyen' && mode !== 'megegyezes' && !(ar > 0)) err('ar', 'Adja meg az árat, vagy jelölje ingyen elvihetőnek.');
       if (mode === 'csomag' && !(parseFloat(v.csomag) > 0)) err('csomag', 'Adja meg, hány egység van egy csomagban.');
       var tq = parseFloat(v.lepcsoMin), tp = parseFloat(v.lepcsoAr), lepcso = [];
       if (mode === 'egyseg' && (v.lepcsoMin || v.lepcsoAr)) {
         if (!(tq > 0)) err('lepcsoMin', 'Adja meg, mekkora mennyiségtől jár a kedvezmény.');
         else if (!(tp > 0)) err('lepcsoAr', 'Adja meg a kedvezményes egységárat.');
-        else if (ar > 0 && tp >= ar) err('lepcsoAr', 'A kedvezményes ár legyen kisebb az egységárnál.');
+        else if (ar > 0 && tp >= ar) err('lepcsoAr', 'A kedvezményes ár legyen alacsonyabb az egységárnál.');
         else lepcso = [[tq, Math.round(tp)]];
       }
       var pa = parseFloat(v.partnerAr);
       if (v.partnerAr && mode !== 'ingyen' && mode !== 'megegyezes') {
         if (!(pa > 0)) err('partnerAr', 'A partnerár legyen nullánál nagyobb, vagy hagyja üresen.');
-        else if (ar > 0 && pa > ar) err('partnerAr', 'A partnerár ne legyen több a normál árnál.');
+        else if (ar > 0 && pa > ar) err('partnerAr', 'A partnerár ne legyen magasabb a normál árnál.');
       }
       if (!v.telephely) err('telephely', 'Válassza ki, melyik telephelyen van az anyag.');
       if (!v.eddig) err('eddig', 'Adja meg, meddig elérhető az anyag.');
       else if (v.eddig < A.today()) err('eddig', 'Az elérhetőség vége ne legyen múltbeli dátum.');
       if (v.elsobbseg && v.elsobbseg < A.today()) err('elsobbseg', 'Az elsőbbség vége ne legyen múltbeli dátum.');
-      if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) err('email', 'Az e-mail cím formája nem megfelelő.');
+      if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) err('email', 'Az e-mail-cím formája nem megfelelő.');
       if (!(v.atvetel || []).length) {
         var p = document.createElement('p'); p.className = 'err'; p.id = 'err-atvetel'; p.textContent = 'Jelöljön meg legalább egy átvételi módot.';
         atvBox.insertAdjacentElement('afterend', p); bad = bad || 'atvetel';
@@ -541,7 +565,7 @@
   function notFound(what) {
     setTop(what === 'ugylet' ? 'Nincs ilyen ügylet' : what === 'telephely' ? 'Nincs ilyen telephely' : what === 'partner' ? 'Nincs ilyen partner' : 'Nincs ilyen hirdetés', '', '');
     var back = what === 'ugylet' ? ['erdeklodesek', 'Vissza az érdeklődésekhez'] : what === 'telephely' ? ['telephelyek', 'Vissza a telephelyekhez'] : what === 'partner' ? ['partnerek', 'Vissza a partnerekhez'] : ['hirdetesek', 'Vissza a hirdetésekhez'];
-    view.innerHTML = '<div class="empty"><b>Ez az elem már nem elérhető</b>Lehet, hogy törölték, vagy visszaállította a mintaadatokat.<div style="margin-top:14px"><button type="button" class="btn" data-go="' + back[0] + '">' + back[1] + '</button></div></div>';
+    view.innerHTML = '<div class="empty"><b>Ez az elem már nem elérhető</b>Lehet, hogy törölték, vagy Ön visszaállította a mintaadatokat.<div style="margin-top:14px"><button type="button" class="btn" data-go="' + back[0] + '">' + back[1] + '</button></div></div>';
   }
 
   /* =========================================================== érdeklődések és ügyletek */
@@ -554,7 +578,7 @@
     return '<div class="deal-row"><div class="c1"><button type="button" class="stretch" data-deal-open="' + esc(x.id) + '">' + esc(x.vevo) + '</button>' +
         '<div class="t2">' + esc(h ? h.cim : 'Törölt hirdetés') + '</div></div>' +
       '<div class="c2 t2">' + esc(A.fmtNum(x.menny) + ' ' + u) + (x.atvetel === 'szallitas' ? ', szállítással' : ', személyesen') +
-        (x.allapot === 'foglalva' ? '<br>' + (M.reservationLive(x) ? 'Foglalva ' + esc(A.fmtDateIg(x.foglalvaEddig)) : 'A foglalás ' + esc(A.fmtDate(x.foglalvaEddig)) + ' napon lejárt') : '') + '</div>' +
+        (x.allapot === 'foglalva' ? '<br>' + (M.reservationLive(x) ? 'Foglalva ' + esc(A.fmtDateIg(x.foglalvaEddig)) : 'A foglalás lejárt (' + esc(A.fmtDate(x.foglalvaEddig)) + ')') : '') + '</div>' +
       '<div class="c3 amt">' + esc(amt(x.vegosszeg)) + '<small>' + esc(ago(x.letrehozva)) + '</small></div>' +
       '<div class="c4"><span class="badge ' + st[1] + '">' + esc(st[0]) + '</span>' + (isPartner(x.partner) ? ' <span class="badge badge-ok">Partner</span>' : '') + '</div></div>';
   }
@@ -563,10 +587,10 @@
     var c = function (k) { return all.filter(function (x) { return x.allapot === k; }).length; };
     var list = S.deal ? all.filter(function (x) { return x.allapot === S.deal; }) : all;
     var openN = c('erdeklodes'), resN = all.filter(function (x) { return M.reservationLive(x); }).length, expN = c('foglalva') - resN;
-    setTop('Érdeklődések', openN + ' új érdeklődés, ' + resN + ' élő foglalás' + (expN ? ', ' + expN + ' lejárt foglalás' : ''), topBtn('CSV-export', 'download', 'data-act="csv-ugylet"'));
+    setTop('Érdeklődések', openN + ' új érdeklődés, ' + resN + ' érvényes foglalás' + (expN ? ', ' + expN + ' lejárt foglalás' : ''), topBtn('CSV-export', 'download', 'data-act="csv-ugylet"'));
     var segs = [['', 'Mind', all.length], ['erdeklodes', 'Érdeklődés', openN], ['foglalva', 'Foglalva', c('foglalva')], ['atadva', 'Átadva', c('atadva')], ['lemondva', 'Lemondva', c('lemondva')]];
     view.innerHTML =
-      '<p class="muted" style="font-size:14px">A saját hirdetéseire beérkezett érdeklődések útja. Érdeklődés, foglalás, átadás, közben bármikor lemondható. A lejárt foglalás mennyisége magától visszaszabadul.</p>' +
+      '<p class="muted" style="font-size:14px">Itt követheti a hirdetéseire érkezett érdeklődéseket. Minden ügylet az érdeklődéstől a foglaláson át az átadásig halad, és közben bármikor lemondható. A lejárt foglalás mennyisége automatikusan újra szabad lesz.</p>' +
       '<div class="seg-wrap"><div class="seg f" role="group" aria-label="Szűrés állapot szerint">' + segs.map(function (s) {
         return '<button type="button" data-deal-filter="' + s[0] + '" aria-pressed="' + (S.deal === s[0]) + '">' + esc(s[1]) + ' <span class="n">' + s[2] + '</span></button>';
       }).join('') + '</div></div>' +
@@ -575,7 +599,7 @@
   }
 
   function unitText(x, h) {
-    if (x.egysegar != null) return A.fmtFt(Math.round(x.egysegar * 100) / 100) + (h && h.egyseg ? ' / ' + h.egyseg : '');
+    if (x.egysegar != null) return A.fmtFt(Math.round(x.egysegar * 100) / 100) + (h && h.egyseg ? '/' + h.egyseg : '') + (+x.egysegar ? VAT : '');
     return (x.armod || (h && h.armod)) === 'egyben' ? 'egyben, a teljes tétel ára' : 'megegyezés szerint';
   }
   function stepper(x) {
@@ -611,16 +635,16 @@
         '<div class="tags" style="margin-top:8px"><span class="badge ' + st[1] + '">' + esc(st[0]) + '</span>' + (p ? '<span class="badge badge-ok">Megbízható partner</span>' : '') + '</div></div>' +
         '<div class="d-actions">' + acts + '</div></div>' +
       '<section class="card card-pad" aria-label="Állapot">' + stepper(x) +
-        (x.allapot === 'foglalva' && !liveRes ? '<div style="margin-top:16px">' + notice('A foglalás ' + esc(A.fmtDate(x.foglalvaEddig)) + ' napon lejárt, a mennyiség visszaszabadult a készletbe. Foglalja újra, vagy rögzítse az átadást, ha közben elvitték.') + '</div>' : '') +
+        (x.allapot === 'foglalva' && !liveRes ? '<div style="margin-top:16px">' + notice('A foglalás lejárt (' + esc(A.fmtDate(x.foglalvaEddig)) + '), a mennyiség visszakerült a szabad készletbe. Foglalja újra, vagy rögzítse az átadást, ha közben elvitték.') + '</div>' : '') +
         (x.allapot === 'lemondva' ? '<p class="hint" style="margin-top:12px">Az ügyletet lemondták, a mennyiség nem foglal készletet.' +
-          (x.szamErvenytelen ? ' Az átadást visszavonták, a(z) ' + esc(x.szamErvenytelen) + ' számú bizonylat érvénytelen, a számot az app nem adja ki újra.' : '') + '</p>' : '') + '</section>' +
+          (x.szamErvenytelen ? ' Az átadást visszavonták, ezért a bizonylat érvénytelen (száma ' + esc(x.szamErvenytelen) + '). Ezt a számot az eszköz nem adja ki újra.' : '') + '</p>' : '') + '</section>' +
       '<div class="detail"><div class="col">' +
         sec('u-adat', 'Az ügylet', '<dl class="kv">' +
           kv('Mennyiség', A.fmtNum(x.menny) + ' ' + (h ? h.egyseg : '')) + kv('Egységár', unitText(x, h)) +
-          kv('Anyag ára', amt(x.osszeg)) + kv('Szállítási díj', x.atvetel === 'szallitas' ? A.fmtFt(x.szallDij || 0) : 'Nincs, személyes átvétel') +
-          kvh('Összesen', '<b class="strong">' + esc(amt(x.vegosszeg)) + '</b>') + kv('Ár megjegyzés', x.arMegj || '–') +
+          kv('Anyag ára', amt(x.osszeg)) + kv('Szállítási díj', x.atvetel === 'szallitas' ? ft(x.szallDij || 0) : 'Nincs, személyes átvétel') +
+          kvh('Összesen', '<b class="strong">' + esc(amt(x.vegosszeg)) + '</b>') + kv('Megjegyzés az árhoz', x.arMegj || '–') +
           kv('Átvétel módja', x.atvetel === 'szallitas' ? 'Szállítással' + (x.celMegye ? ', ' + x.celMegye + (x.celMegye === 'Budapest' ? '' : ' megye') : x.km ? ', ' + x.km + ' km' : '') : 'Személyesen' + (h && h._site ? ', ' + h._site.nev : '')) +
-          (x.allapot === 'foglalva' ? kv('Foglalva eddig', A.fmtDateIg(x.foglalvaEddig) + ' (' + M.weekday(x.foglalvaEddig) + ')') : '') +
+          (x.allapot === 'foglalva' ? kv('Foglalás vége', A.fmtDateLong(x.foglalvaEddig) + ' (' + M.weekday(x.foglalvaEddig) + ')') : '') +
           kv('Létrehozva', A.fmtDate(x.letrehozva)) + (x.atadva ? kv('Átadva', A.fmtDate(x.atadva)) : '') + (x.szam ? kv('Bizonylatszám', x.szam) : '') + '</dl>' +
           (x.uzenet ? '<h3 style="margin:18px 0 8px">Üzenet, megjegyzés</h3><div class="note-box">' + esc(x.uzenet) + '</div>' : '')) +
       '</div><div class="col">' +
@@ -655,7 +679,7 @@
       backBtn(back, x ? 'Vissza az ügylethez' : 'Vissza a hirdetéshez') +
       '<form class="card card-pad" id="uform" novalidate aria-labelledby="title"><div class="form">' +
         '<div class="wide">' + notice('<b class="strong">' + esc(h.cim) + '</b><br>' + esc(h._site ? h._site.nev : place(h)) + ', szabad ' + esc(qtyOf(avail, h)) + ', ' + esc(priceText(h)) +
-          (h.partnerAr > 0 ? ', partnereknek ' + esc(A.fmtFt(h.partnerAr)) : ''), 'ok', 'box') + '</div>' +
+          (h.partnerAr > 0 ? ', partnereknek ' + esc(A.fmtFt(h.partnerAr) + unitOf(h) + VAT) : ''), 'ok', 'box') + '</div>' +
         f('vevo', 'Vevő', '<select id="i-vevo" name="vevo" class="input">' + A.options(d.partners.map(function (p) { return [p.id, p.nev + ' (megbízható partner)']; }), v.partner || '', 'Más cég') + '</select>') +
         f('vevonev', 'A vevő cég neve', inp('vevonev', v.partner ? '' : v.vevo, 'text', 'placeholder="Például Minta Kft."'), 'p-vevonev') +
         f('szerep', 'Kapcsolattartó szerepköre', '<select id="i-szerep" name="szerep" class="input">' + A.options(roles, v.szerep) + '</select>') +
@@ -664,12 +688,12 @@
         f('menny', 'Mennyiség (' + h.egyseg + ')', inp('menny', v.menny, 'number', 'min="0" step="any" inputmode="decimal"' + (h.armod === 'egyben' ? ' readonly' : '')), '',
           h.armod === 'egyben' ? 'Egyben hirdetett tétel, csak a teljes mennyiség adható el.' : 'Legfeljebb ' + esc(qtyOf(avail, h)) + ' szabad.') +
         (needPrice ? f('alkuar', 'Megállapodott ár (Ft, a teljes mennyiségre)', inp('alkuar', x && x.osszeg != null ? x.osszeg : '', 'number', 'min="0" step="1" inputmode="numeric"')) : '') +
-        (target === 'foglalva' ? f('fogl', 'Foglalva eddig', inp('fogl', eddig, 'date', 'min="' + A.today() + '"'), '', 'Alapból a következő péntek. Ha lejár, a mennyiség magától visszaszabadul.') : '') +
+        (target === 'foglalva' ? f('fogl', 'Foglalva eddig', inp('fogl', eddig, 'date', 'min="' + A.today() + '"'), '', 'Ha nem módosítja, a következő péntek. Lejárat után a mennyiség automatikusan újra szabad lesz.') : '') +
         '<fieldset class="wide"><legend>Átvétel</legend><div class="checks" role="radiogroup" aria-label="Átvétel módja">' + atvs.map(function (a) {
           return '<label class="check"><input type="radio" name="atv" value="' + a + '"' + (v.atvetel === a || (atvs.length === 1) ? ' checked' : '') + '>' + (a === 'szallitas' ? 'Szállítással' : 'Személyesen' + (h._site ? ', ' + esc(h._site.nev) : '')) + '</label>';
         }).join('') + '</div></fieldset>' +
-        (mod === 'sav' ? f('km', 'Távolság (km)', inp('km', v.km, 'number', 'min="0" step="any" inputmode="decimal"'), 'p-ship', 'A díj a Beállításokban megadott távolságsávok szerint jár.') :
-          f('celmegye', 'Szállítás ide (megye)', '<select id="i-celmegye" name="celmegye" class="input">' + A.options(A.MEGYEK, v.celMegye || h.megye, 'Válasszon megyét') + '</select>', 'p-ship', 'A díj a Beállításokban megadott megyei díj szerint jár.')) +
+        (mod === 'sav' ? f('km', 'Távolság (km)', inp('km', v.km, 'number', 'min="0" step="any" inputmode="decimal"'), 'p-ship', 'A díj a Beállításokban megadott távolságsávok szerint alakul.') :
+          f('celmegye', 'Szállítás ide (megye)', '<select id="i-celmegye" name="celmegye" class="input">' + A.options(A.MEGYEK, v.celMegye || h.megye, 'Válasszon megyét') + '</select>', 'p-ship', 'A Beállításokban erre a megyére megadott díj érvényes.')) +
         f('uzenet', 'Megjegyzés', '<textarea id="i-uzenet" name="uzenet" class="input" rows="3">' + esc(v.uzenet || '') + '</textarea>', 'wide') +
         '<div class="wide" id="prio"></div>' +
         '<div class="wide"><div class="sum" id="sum" aria-live="polite"></div></div>' +
@@ -694,13 +718,13 @@
       form.querySelectorAll('.p-ship').forEach(function (e) { e.hidden = c.atv !== 'szallitas'; });
       var q = calc();
       document.getElementById('sum').innerHTML =
-        '<div><span>Egységár</span><b>' + (q.unit == null ? (h.armod === 'egyben' ? 'egyben' : 'megegyezés szerint') : esc(A.fmtFt(Math.round(q.unit * 100) / 100)) + ' / ' + esc(h.egyseg)) + '</b></div>' +
+        '<div><span>Egységár</span><b>' + (q.unit == null ? (h.armod === 'egyben' ? 'egyben' : 'megegyezés szerint') : esc(A.fmtFt(Math.round(q.unit * 100) / 100) + '/' + h.egyseg + VAT)) + '</b></div>' +
         '<div><span>Anyag ára</span><b>' + esc(ft(q.sub)) + '</b></div>' +
-        (c.atv === 'szallitas' ? '<div><span>Szállítási díj</span><b>' + (q.feeOk ? esc(A.fmtFt(q.fee)) : 'nincs beállítva') + '</b></div>' : '') +
-        '<div class="tot"><span>Összesen</span><b>' + esc(q.total == null ? 'megegyezés szerint' : A.fmtFt(q.total)) + '</b></div>' +
+        (c.atv === 'szallitas' ? '<div><span>Szállítási díj</span><b>' + (q.feeOk ? esc(ft(q.fee)) : 'nincs beállítva') + '</b></div>' : '') +
+        '<div class="tot"><span>Összesen</span><b>' + esc(ft(q.total)) + '</b></div>' +
         (q.note || (c.atv === 'szallitas' && q.feeNote) ? '<p>' + esc([q.note, c.atv === 'szallitas' ? q.feeNote : ''].filter(Boolean).join('. ')) + '</p>' : '');
       var pr = document.getElementById('prio');
-      pr.innerHTML = prioActive(h) && !(c.p && c.p.elso) && target !== 'erdeklodes' ? notice('Ez a tétel ' + esc(A.fmtDateIg(h.elsobbseg)) + ' a megbízható partnereknek van fenntartva. Rögzítheti, de érdemes előbb a partnereknek szólni.') : '';
+      pr.innerHTML = prioActive(h) && !(c.p && c.p.elso) && target !== 'erdeklodes' ? notice('Ez a tétel ' + esc(A.fmtDateIg(h.elsobbseg)) + ' a megbízható partnereknek van fenntartva. Az ügyletet így is rögzítheti, de érdemes előbb a partnereknek szólni.') : '';
     }
     form.addEventListener('input', ui);
     form.addEventListener('change', function (e) {
@@ -717,13 +741,13 @@
       ['vevonev', 'menny', 'email', 'fogl', 'celmegye', 'km', 'alkuar'].forEach(function (k) { A.fieldError(form, k, ''); });
       function err(k, m) { A.fieldError(form, k, m); bad = bad || k; }
       if (!c.p && !fd.vevonev) err('vevonev', 'Adja meg a vevő cég nevét, vagy válasszon partnert.');
-      if (fd.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fd.email)) err('email', 'Az e-mail cím formája nem megfelelő.');
+      if (fd.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fd.email)) err('email', 'Az e-mail-cím formája nem megfelelő.');
       var needsStock = target === 'foglalva' || target === 'atadva';
       if (needsStock && h.elkelt) err('menny', 'A tétel elkeltként van jelölve. Ha még van belőle, előbb tegye újra elérhetővé a hirdetésnél.');
       else if (h.armod === 'csomag' && c.q > 0 && Math.abs(c.q / h.csomag - Math.round(c.q / h.csomag)) > 1e-6 && Math.abs(c.q - avail) > 1e-6)
-        err('menny', 'Csomagáras tétel, ' + qtyOf(h.csomag, h) + ' többszörösét adja meg, vagy a teljes szabad mennyiséget (' + qtyOf(avail, h) + ').');
+        err('menny', 'Csomagáras tétel, ezért ' + qtyOf(h.csomag, h) + ' többszörösét adja meg, vagy a teljes szabad mennyiséget (' + qtyOf(avail, h) + ').');
       if (!(c.q > 0)) err('menny', 'Adja meg a mennyiséget.');
-      else if (needsStock && c.q > avail + 1e-9) err('menny', 'Legfeljebb ' + qtyOf(avail, h) + ' adható, ennyi szabad.');
+      else if (needsStock && c.q > avail + 1e-9) err('menny', 'Legfeljebb ' + qtyOf(avail, h) + ' adható, ennyi a szabad készlet.');
       if (needPrice && !(parseFloat(fd.alkuar) >= 0 && fd.alkuar !== '')) err('alkuar', 'Adja meg a megállapodott árat.');
       if (target === 'foglalva') { if (!fd.fogl) err('fogl', 'Adja meg, meddig szól a foglalás.'); else if (fd.fogl < A.today()) err('fogl', 'A foglalás vége ne legyen múltbeli dátum.'); }
       var q = calc();
@@ -755,13 +779,24 @@
   /* ---- átadás-átvételi bizonylat: szöveg (.txt) és nyomtatható nézet */
   function receiptData(x) {
     var h = getL(x.hirdetes) || { cim: 'Törölt hirdetés', egyseg: '', kat: '', attr: {}, leiras: '' }, site = h._site;
-    var attrs = M.attrsOf(h.kat).filter(function (d) { return h.attr && h.attr[d.key] != null && h.attr[d.key] !== ''; }).map(function (d) { return [d.label, M.attrText(d, h.attr[d.key])]; });
+    /* a „Méret, típus” sorban már leírt tulajdonság (pl. „60×60 cm”, „szürke”) nem ismétlődik külön sorban */
+    var leirasKis = (h.leiras || '').toLowerCase();
+    var attrs = M.attrsOf(h.kat).filter(function (d) { return h.attr && h.attr[d.key] != null && h.attr[d.key] !== ''; }).map(function (d) { return [d.label, M.attrText(d, h.attr[d.key])]; })
+      .filter(function (a) {
+        /* csak egész szóként egyezzen: a „6 mm” ne essen ki a „16 mm” miatt */
+        var t = String(a[1] || '').toLowerCase(), i = t ? leirasKis.indexOf(t) : -1;
+        for (; i > -1; i = leirasKis.indexOf(t, i + 1)) {
+          var pre = leirasKis.charAt(i - 1), post = leirasKis.charAt(i + t.length);
+          if (!/[0-9a-zà-ž,.×]/.test(pre) && !/[0-9a-zà-ž]/.test(post)) return false;
+        }
+        return true;
+      });
     return {
       h: h, site: site,
       rows: [['Megnevezés', h.cim], ['Kategória', M.katName(h.kat)], ['Méret, típus', h.leiras || '–']].concat(attrs).concat([
         ['Állapot', M.ALLN[h.allapot] || '–'], ['Mennyiség', A.fmtNum(x.menny) + ' ' + h.egyseg],
         ['Egységár', unitText(x, h)],
-        ['Anyag ára', ft(x.osszeg)], ['Szállítási díj', x.atvetel === 'szallitas' ? A.fmtFt(x.szallDij || 0) : '0 Ft, személyes átvétel']]),
+        ['Anyag ára', ft(x.osszeg)], ['Szállítási díj', x.atvetel === 'szallitas' ? ft(x.szallDij || 0) : '0 Ft, személyes átvétel']]),
       total: ft(x.vegosszeg),
       atv: x.atvetel === 'szallitas' ? 'Szállítással' + (x.celMegye ? ', ' + x.celMegye + (x.celMegye === 'Budapest' ? '' : ' megye') : x.km ? ', ' + x.km + ' km' : '') : 'Személyesen' + (site ? ', ' + site.nev + ', ' + place(site) : '')
     };
@@ -805,7 +840,7 @@
   function renderSites() {
     var d = D();
     setTop('Telephelyek', d.sites.length + ' raktár, telephely vagy építkezés', topBtn('Új telephely', 'plus', 'data-go="telephely/uj"', 'btn-primary'));
-    view.innerHTML = '<p class="muted" style="font-size:14px">Minden telephelynek saját készlete, átvételi címe és átvételi ideje van. Hirdetésnél ki kell választani, melyik telephelyen van az anyag.</p>' +
+    view.innerHTML = '<p class="muted" style="font-size:14px">Minden telephelynek saját készlete, átvételi címe és átvételi ideje van. Hirdetés feladásakor válassza ki, melyik telephelyen van az anyag.</p>' +
       (d.sites.length ? '<div class="grid">' + d.sites.map(function (s) {
         var ls = d.listings.filter(function (h) { return h.sajat && h.telephely === s.id; }), act = ls.filter(live);
         var value = act.reduce(function (a, h) { var t = M.priceFor(h, h._st.avail, false).sub; return a + (t || 0); }, 0);
@@ -816,7 +851,7 @@
             '<h2 class="item-title"><button type="button" class="title-link" data-go="telephely/' + esc(s.id) + '">' + esc(s.nev) + '</button></h2>' +
             '<p class="item-sub">' + esc(place(s)) + '</p></div></div>' +
           '<dl class="kv">' + kv('Átvételi idő', s.ido || '–', 'wide') + kv('Kapcsolattartó', (s.szerep || '–') + (s.telefon ? ', ' + s.telefon : ''), 'wide') + (s.megj ? kv('Tudnivaló', s.megj, 'wide') : '') + '</dl>' +
-          '<div class="mini"><span>Aktív tétel <b class="num">' + act.length + '</b></span><span>Szabad készlet értéke <b class="num">' + esc(A.fmtFt(value)) + '</b></span><span>Foglalással <b class="num">' + res + '</b></span></div>' +
+          '<div class="mini"><span>Aktív tétel <b class="num">' + act.length + '</b></span><span>Szabad készlet értéke <b class="num">' + esc(ft(value)) + '</b></span><span>Foglalt tétel <b class="num">' + res + '</b></span></div>' +
           '<div class="own-acts">' +
             '<button type="button" class="btn btn-sm" data-act="site-ads" data-id="' + esc(s.id) + '">' + ic('tag') + 'Hirdetései (' + ls.length + ')</button>' +
             '<button type="button" class="btn btn-sm" data-go="telephely/' + esc(s.id) + '" aria-label="' + esc(s.nev) + ' szerkesztése">' + ic('edit') + 'Szerkesztés</button>' +
@@ -866,7 +901,7 @@
   function renderPartners() {
     var d = D();
     setTop('Partnerek', d.partners.length + ' megbízható partner', topBtn('Új partner', 'plus', 'data-go="partner/uj"', 'btn-primary'));
-    view.innerHTML = '<p class="muted" style="font-size:14px">A megbízható partnerek a hirdetésen megadott partnerárat kapják, és ha a tételen elsőbbség van, ők foglalhatnak elsőként. Az ügyletnél a partner kiválasztásakor az ár magától igazodik.</p>' +
+    view.innerHTML = '<p class="muted" style="font-size:14px">A megbízható partnerek a hirdetésben megadott partnerárat kapják, és ha a tételnél elsőbbséget állított be, ők foglalhatnak elsőként. Ha az ügyletnél partnert választ, a partnerár automatikusan bekerül.</p>' +
       '<div class="tools"><button type="button" class="btn" data-go="kinalat">' + ic('file') + 'Kínálatlap partnereknek</button></div>' +
       (d.partners.length ? '<div class="grid">' + d.partners.map(function (p) {
         var ds = d.deals.filter(function (x) { return x.partner === p.id; }), done = ds.filter(function (x) { return x.allapot === 'atadva'; });
@@ -877,12 +912,12 @@
             '<p class="item-sub">' + esc(p.szerep) + ', ' + esc(p.megye) + '</p></div></div>' +
           '<div class="tags">' + (p.ar ? '<span class="badge badge-ok">Partnerár</span>' : '') + (p.elso ? '<span class="badge">Elsőbbség</span>' : '') + '</div>' +
           '<dl class="kv">' + kv('Telefon', p.telefon || '–') + kv('E-mail', p.email || '–') + (p.megj ? kv('Megjegyzés', p.megj, 'wide') : '') + '</dl>' +
-          '<div class="mini"><span>Partner óta <b>' + esc(A.fmtDate(p.ota)) + '</b></span><span>Ügylet <b class="num">' + ds.length + '</b></span><span>Átvett érték <b class="num">' + esc(A.fmtFt(sum)) + '</b></span></div>' +
+          '<div class="mini"><span>Partner óta <b>' + esc(A.fmtDate(p.ota)) + '</b></span><span>Ügylet <b class="num">' + ds.length + '</b></span><span>Átvett érték <b class="num">' + esc(ft(sum)) + '</b></span></div>' +
           '<div class="own-acts">' +
             '<button type="button" class="btn btn-sm" data-go="partner/' + esc(p.id) + '" aria-label="' + esc(p.nev) + ' szerkesztése">' + ic('edit') + 'Szerkesztés</button>' +
             '<button type="button" class="btn btn-sm" data-act="partner-del" data-id="' + esc(p.id) + '" aria-label="' + esc(p.nev) + ' törlése">' + ic('trash') + 'Törlés</button>' +
           '</div></article>';
-      }).join('') + '</div>' : '<div class="empty"><b>Még nincs megbízható partnere</b>Vegye fel azokat a cégeket, akiknek kedvezményt vagy elsőbbséget ad.</div>');
+      }).join('') + '</div>' : '<div class="empty"><b>Még nincs megbízható partnere</b>Vegye fel azokat a cégeket, amelyeknek kedvezményt vagy elsőbbséget ad.</div>');
   }
   function renderPartnerForm(id) {
     var p = id === 'uj' ? null : D().partnerById[id];
@@ -901,7 +936,7 @@
         f('email', 'E-mail', inp('email', v.email, 'email', 'autocomplete="off"')) +
         f('ota', 'Partner óta', inp('ota', v.ota, 'date')) +
         '<fieldset class="wide"><legend>Mit kap</legend><div class="checks">' +
-          '<label class="check"><input type="checkbox" name="elony" value="ar"' + (v.ar ? ' checked' : '') + '>Partnerárat, ahol a hirdetésen van</label>' +
+          '<label class="check"><input type="checkbox" name="elony" value="ar"' + (v.ar ? ' checked' : '') + '>Partnerárat, ha a hirdetésben van ilyen</label>' +
           '<label class="check"><input type="checkbox" name="elony" value="elso"' + (v.elso ? ' checked' : '') + '>Elsőbbséget a foglalásnál</label></div></fieldset>' +
         f('megj', 'Megjegyzés', '<textarea id="i-megj" name="megj" class="input" rows="3">' + esc(v.megj || '') + '</textarea>', 'wide') +
       '</div><div class="form-actions" style="margin-top:16px"><button type="button" class="btn" data-go="partnerek">Mégse</button>' +
@@ -912,7 +947,7 @@
       var fd = A.formData(form), bad = null;
       ['nev', 'email'].forEach(function (k) { A.fieldError(form, k, ''); });
       if (!fd.nev) { A.fieldError(form, 'nev', 'Adja meg a cég nevét.'); bad = 'nev'; }
-      if (fd.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fd.email)) { A.fieldError(form, 'email', 'Az e-mail cím formája nem megfelelő.'); bad = bad || 'email'; }
+      if (fd.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fd.email)) { A.fieldError(form, 'email', 'Az e-mail-cím formája nem megfelelő.'); bad = bad || 'email'; }
       if (bad) { form.elements[bad].focus(); return; }
       var el = fd.elony || [];
       var obj = Object.assign({}, p || { id: A.uid('pa') }, { nev: fd.nev, szerep: fd.szerep, megye: fd.megye, telefon: fd.telefon, email: fd.email, ota: fd.ota || A.today(),
@@ -942,7 +977,7 @@
   function renderOverview() {
     var o = overview(), d = D();
     setTop('Áttekintés', 'A saját hirdetéseiből és ügyleteiből számolva', '');
-    var units = Object.keys(o.byUnit).map(function (u) { return A.fmtNum(o.byUnit[u]) + ' ' + u; }).join(', ') || 'még semmi';
+    var units = Object.keys(o.byUnit).map(function (u) { return A.fmtNum(o.byUnit[u]) + ' ' + u; }).join(', ') || 'még nincs';
     var kats = Object.keys(o.byKat).map(function (k) { return [k, o.byKat[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
     var maxK = kats.reduce(function (a, k) { return Math.max(a, k[1]); }, 0) || 1;
     var sites = d.sites.map(function (s) {
@@ -955,20 +990,20 @@
     view.innerHTML =
       '<div class="stats ap">' +
         '<div class="card stat" data-stat="atadas"><span>Elkelt anyag</span><b class="big">' + o.done.length + ' átadás</b><small>' + esc(units) + '</small></div>' +
-        '<div class="card stat" data-stat="penz"><span>Visszajött pénz az anyagért</span><b class="big">' + esc(A.fmtFt(o.money)) + '</b><small>Szállítási díjjal együtt ' + esc(A.fmtFt(o.money + o.ship)) + '</small></div>' +
-        '<div class="card stat" data-stat="ujra"><span>Újrahasznosított tétel</span><b class="big">' + o.items + ' tétel</b><small>Hulladék helyett új gazdához került, ebből ' + o.free + ' ingyen</small></div>' +
-        '<div class="card stat" data-stat="keszlet"><span>Szabad készlet értéke</span><b class="big">' + esc(A.fmtFt(o.stockVal)) + '</b><small>' + o.act.length + ' aktív tétel, ' + o.res.length + ' élő foglalás, ' + o.open + ' új érdeklődés</small></div>' +
+        '<div class="card stat" data-stat="penz"><span>Bevétel az eladott anyagból</span><b class="big">' + esc(A.fmtFt(o.money)) + '</b><small>Szállítási díjjal együtt ' + esc(A.fmtFt(o.money + o.ship)) + '</small></div>' +
+        '<div class="card stat" data-stat="ujra"><span>Új gazdához került tétel</span><b class="big">' + o.items + ' tétel</b><small>Nem került hulladékba, ebből ' + o.free + ' ingyen</small></div>' +
+        '<div class="card stat" data-stat="keszlet"><span>Szabad készlet értéke</span><b class="big">' + esc(A.fmtFt(o.stockVal)) + '</b><small>' + o.act.length + ' aktív tétel, ' + o.res.length + ' érvényes foglalás, ' + o.open + ' új érdeklődés</small></div>' +
       '</div>' +
       '<div class="two">' +
-        sec('o-kat', 'Visszajött pénz kategóriánként', kats.length ? '<ul class="bars">' + kats.map(function (k) {
+        sec('o-kat', 'Bevétel kategóriánként', kats.length ? '<ul class="bars">' + kats.map(function (k) {
           return '<li><span class="bt">' + esc(k[0]) + '</span><span class="bb"><i style="width:' + Math.max(2, k[1] / maxK * 100).toFixed(1) + '%"></i></span><span class="bv">' + esc(A.fmtFt(k[1])) + '</span></li>';
-        }).join('') + '</ul>' : '<p class="muted">' + (o.done.length ? 'Az eddigi átadások mind ingyenesek voltak, pénz még nem jött vissza.' : 'Még nincs átadott tétel.') + '</p>') +
+        }).join('') + '</ul>' : '<p class="muted">' + (o.done.length ? 'Az eddigi átadások mind ingyenesek voltak, ezért még nincs belőlük bevétel.' : 'Még nincs átadott tétel.') + '</p>') +
         sec('o-site', 'Telephelyenként', '<table class="mini-t"><thead><tr><th scope="col">Telephely</th><th scope="col" class="r">Aktív</th><th scope="col" class="r">Szabad érték</th><th scope="col" class="r">Eladva</th></tr></thead><tbody>' +
           sites.map(function (r) { return '<tr><td>' + esc(r[0].nev) + '</td><td class="r">' + r[1] + '</td><td class="r">' + esc(A.fmtFt(r[2])) + '</td><td class="r">' + esc(A.fmtFt(r[3])) + '</td></tr>'; }).join('') + '</tbody></table>') +
       '</div>' +
       sec('o-last', 'Legutóbbi átadások', recent.length ? '<div class="deal-list">' + recent.map(dealRow).join('') + '</div>' : '<p class="muted">Még nincs átadás.</p>',
         '<button type="button" class="btn btn-sm" data-go="erdeklodesek">Összes ügylet</button>') +
-      '<p class="legal">Az összesítés csak az ebben a böngészőben tárolt saját hirdetéseiből és ügyleteiből számol, most a mintaadatokból. Az átadott ügyletek anyagárát adja össze, a szállítási díjat külön mutatja.</p>';
+      '<p class="legal">Az összesítés csak az ebben a böngészőben tárolt saját hirdetéseiből és ügyleteiből számol, most a mintaadatokból. Az átadott ügyletek anyagárát adja össze, a szállítási díjat külön mutatja. Az összegek áfa nélkül értendők.</p>';
   }
 
   /* =========================================================== beállítások: szállítási díjak, import/export, mintaadat */
@@ -977,7 +1012,7 @@
     setTop('Beállítások', 'Szállítási díjak, tömeges feltöltés és mintaadatok', '');
     view.innerHTML =
       '<form class="card card-pad" id="shipform" novalidate aria-labelledby="h-ship"><div class="card-head"><h2 id="h-ship">Szállítási díjak</h2></div>' +
-        '<p class="muted" style="font-size:14px;margin-bottom:14px">A díjat a cég maga állítja be. Az ügyletnél szállítás esetén ez kerül az összegbe. Ahová nem szállít, ott hagyja üresen a mezőt.</p>' +
+        '<p class="muted" style="font-size:14px;margin-bottom:14px">A díjakat Ön állítja be, áfa nélkül. Az ügyletnél szállítás esetén ez kerül az összegbe. Ahová nem szállít, ott hagyja üresen a mezőt.</p>' +
         '<fieldset><legend>Díj számítása</legend><div class="checks" role="radiogroup" aria-label="Díj számítása">' +
           '<label class="check"><input type="radio" name="mod" value="megye"' + (s.mod !== 'sav' ? ' checked' : '') + '>Megyénként</label>' +
           '<label class="check"><input type="radio" name="mod" value="sav"' + (s.mod === 'sav' ? ' checked' : '') + '>Távolságsávok szerint</label></div></fieldset>' +
@@ -986,14 +1021,14 @@
         }).join('') + '</div></div>' +
         '<div id="p-sav" style="margin-top:14px"' + (s.mod === 'sav' ? '' : ' hidden') + '><div class="bands" id="bands">' + (s.savok || []).map(bandRow).join('') + '</div>' +
           '<div style="margin-top:10px"><button type="button" class="btn btn-sm" data-act="band-add">' + ic('plus') + 'Sáv hozzáadása</button></div>' +
-          '<p class="hint" style="margin-top:8px">Az utolsó sávnál messzebbre a rendszer nem számol díjat, azt egyedileg egyeztesse.</p></div>' +
-        '<div class="form" style="margin-top:16px"><div class="field"><label for="i-ingyenes">Ingyenes szállítás e rendelési érték felett (Ft)</label>' +
-          '<input id="i-ingyenes" name="ingyenes" class="input" type="number" min="0" step="1000" inputmode="numeric" value="' + esc(s.ingyenesFelett || '') + '"><p class="hint">Üresen hagyva mindig jár a díj.</p></div></div>' +
+          '<p class="hint" style="margin-top:8px">Az utolsó sávon túli távolságra az eszköz nem számol díjat, ezt egyedileg egyeztesse a vevővel.</p></div>' +
+        '<div class="form" style="margin-top:16px"><div class="field"><label for="i-ingyenes">Ingyenes szállítás ennyi ügyletérték felett (Ft)</label>' +
+          '<input id="i-ingyenes" name="ingyenes" class="input" type="number" min="0" step="1000" inputmode="numeric" value="' + esc(s.ingyenesFelett || '') + '"><p class="hint">Ha üresen hagyja, a szállításért mindig díjat számol fel.</p></div></div>' +
         '<div class="form-actions" style="margin-top:12px"><button type="submit" class="btn btn-primary">' + ic('check') + 'Díjak mentése</button></div></form>' +
       sec('h-csv', 'Tömeges feltöltés és export', '<p class="muted" style="font-size:14px">A készletlistát Excelből vagy más táblázatból egyszerre feltöltheti, és a hirdetéseit, ügyleteit Excelben megnyitható CSV-fájlba mentheti.</p>' +
         '<div class="btn-row">' +
           '<button type="button" class="btn btn-primary" data-go="import">' + ic('download') + 'Tömeges feltöltés</button>' +
-          '<button type="button" class="btn" data-act="csv-minta">' + ic('file') + 'Minta CSV letöltése</button>' +
+          '<button type="button" class="btn" data-act="csv-minta">' + ic('file') + 'Mintafájl letöltése (CSV)</button>' +
           '<button type="button" class="btn" data-act="csv-hirdetes">' + ic('download') + 'Hirdetések exportja</button>' +
           '<button type="button" class="btn" data-act="csv-ugylet">' + ic('download') + 'Ügyletek exportja</button></div>') +
       resetCard();
@@ -1015,7 +1050,7 @@
       else form.querySelectorAll('[data-megye]').forEach(function (el) {
         var v = el.value.trim();
         if (v === '') megye[el.getAttribute('data-megye')] = '';
-        else if (!(parseFloat(v) >= 0)) err(el, 'Nem negatív számot adjon meg.');
+        else if (!(parseFloat(v) >= 0)) err(el, 'Nullát vagy pozitív számot adjon meg.');
         else megye[el.getAttribute('data-megye')] = Math.round(parseFloat(v));
       });
       var savok = mod === 'sav' ? [] : (prev.savok || []).slice();
@@ -1029,7 +1064,7 @@
       savok.sort(function (a, b) { return a[0] - b[0]; });
       if (mod === 'sav' && !savok.length && !bad) err(form.querySelector('[data-km]') || form.querySelector('#i-ingyenes'), 'Adjon meg legalább egy távolságsávot.');
       var ing = form.elements.ingyenes.value.trim();
-      if (ing !== '' && !(parseFloat(ing) >= 0)) err(form.elements.ingyenes, 'Nem negatív számot adjon meg.');
+      if (ing !== '' && !(parseFloat(ing) >= 0)) err(form.elements.ingyenes, 'Nullát vagy pozitív számot adjon meg.');
       if (bad) { bad.focus(); return; }
       var all = settings();
       all.szallitas = { mod: mod, megye: megye, savok: savok, ingyenesFelett: ing === '' ? 0 : Math.round(parseFloat(ing)) };
@@ -1052,9 +1087,9 @@
     var r = S.imp;
     view.innerHTML = backBtn('sajat', 'Vissza a saját hirdetéseihez') +
       '<section class="card card-pad" aria-labelledby="h-imp"><div class="card-head"><h2 id="h-imp">Három lépésben</h2></div><ol class="steps-v">' +
-        '<li><span class="no" aria-hidden="true">1</span><div><h3>Töltse le a mintafájlt</h3><p class="hint">Excelben megnyitható, pontosvesszővel tagolt CSV. Az első sor a fejléc, alatta három példasor. A telephely neve egyezzen a Telephelyek között felvett névvel (' + esc(d.sites.map(function (s) { return s.nev; }).join(', ')) + ').</p>' +
-          '<div class="btn-row" style="margin-top:10px"><button type="button" class="btn" data-act="csv-minta">' + ic('file') + 'Minta CSV letöltése</button></div></div></li>' +
-        '<li><span class="no" aria-hidden="true">2</span><div><h3>Töltse ki a saját készletével</h3><p class="hint">Soronként egy tétel. A kategóriához tartozó tulajdonságokat (például szín, gyártási tétel, átmérő) a saját oszlopukba írja, a többit hagyja üresen. A számokat ezres tagolás nélkül vagy szóközzel írja (1200 vagy 1 200), a tizedest vesszővel (1,5). Mentse CSV-ként, UTF-8 kódolással.</p></div></li>' +
+        '<li><span class="no" aria-hidden="true">1</span><div><h3>Töltse le a mintafájlt</h3><p class="hint">Excelben is megnyitható, pontosvesszővel tagolt CSV-fájl. Az első sor a fejléc, alatta három példasor. A telephely neve egyezzen meg a Telephelyek között felvett névvel (' + esc(d.sites.map(function (s) { return '„' + s.nev + '”'; }).join(', ')) + ').</p>' +
+          '<div class="btn-row" style="margin-top:10px"><button type="button" class="btn" data-act="csv-minta">' + ic('file') + 'Mintafájl letöltése (CSV)</button></div></div></li>' +
+        '<li><span class="no" aria-hidden="true">2</span><div><h3>Töltse ki a saját készletével</h3><p class="hint">Soronként egy tétel. A kategóriához tartozó tulajdonságokat (például szín, gyártási tétel, átmérő) a saját oszlopukba írja, a többit hagyja üresen. A számokat ezres tagolás nélkül vagy szóközzel írja (1200 vagy 1 200), a tizedesjegyeket pedig vesszővel válassza el (1,5). Mentse CSV-ként, UTF-8 kódolással.</p></div></li>' +
         '<li><span class="no" aria-hidden="true">3</span><div><h3>Töltse fel, és nézze át az eredményt</h3>' +
           '<div class="field" style="margin-top:6px"><label for="imp-file">CSV-fájl</label><input id="imp-file" class="file-in" type="file" accept=".csv,.txt,text/csv,text/plain"></div>' +
           '<div class="field" style="margin-top:12px"><label for="imp-text">Vagy illessze be a táblázat sorait, a fejléccel együtt</label><textarea id="imp-text" class="input csv" spellcheck="false"></textarea></div>' +
@@ -1087,7 +1122,7 @@
       r.items.map(function (h) { var s = d.siteById[h.telephely]; return '<tr><td>' + esc(h.cim) + '</td><td>' + esc(M.katName(h.kat)) + '</td><td class="r">' + esc(A.fmtNum(h.menny) + ' ' + h.egyseg) + '</td><td>' + esc(s ? s.nev : '') + '</td></tr>'; }).join('') + '</tbody></table>' +
       '<div class="btn-row"><button type="button" class="btn btn-primary" data-act="imp-save">' + ic('plus') + r.items.length + ' hirdetés felvétele</button></div>' : '';
     return '<section class="card card-pad" aria-labelledby="h-impres"><div class="card-head"><h2 id="h-impres">Az ellenőrzés eredménye</h2><span class="card-note" id="imp-sum">' + esc(head) + '</span></div>' +
-      (r.errors.length ? '<p class="muted" style="font-size:14px;margin-bottom:10px">A hibás sorok nem kerülnek fel. Javítsa őket a fájlban, és töltse fel újra, vagy vegye fel a jó sorokat most.</p>' : notice('Minden sor rendben van.', 'ok', 'check')) +
+      (r.errors.length ? '<p class="muted" style="font-size:14px;margin-bottom:10px">A hibás sorok nem kerülnek fel. Javítsa ki őket a fájlban, és töltse fel újra, vagy vegye fel most a hibátlan sorokat.</p>' : notice('Minden sor rendben van.', 'ok', 'check')) +
       errs + warn + ok + '</section>';
   }
 
@@ -1101,12 +1136,17 @@
     var pa = partner && h.partnerAr > 0, p = pa ? h.partnerAr : h.ar;
     if (h.armod === 'ingyen') return 'Ingyen elvihető';
     if (h.armod === 'megegyezes') return 'Megegyezés szerint';
-    if (h.armod === 'egyben') return A.fmtFt(p) + ' egyben';
-    if (h.armod === 'csomag') return A.fmtFt(p) + ' / csomag (' + qtyOf(h.csomag, h) + ')';
+    if (h.armod === 'egyben') return A.fmtFt(p) + ' egyben' + VAT;
+    if (h.armod === 'csomag') return A.fmtFt(p) + '/csomag' + VAT + ' (' + qtyOf(h.csomag, h) + ')';
     var t = (h.lepcso || [])[0];
-    return A.fmtFt(p) + ' / ' + h.egyseg + (!pa && t ? ', ' + qtyOf(t[0], h) + '-től ' + A.fmtFt(t[1]) : '');
+    return A.fmtFt(p) + '/' + h.egyseg + VAT + (!pa && t ? ', ' + qtyOf(t[0], h) + '-től ' + A.fmtFt(t[1]) + '/' + h.egyseg + VAT : '');
   }
-  function offerAttr(h) { return M.attrsOf(h.kat).filter(function (d) { return h.attr[d.key] != null && h.attr[d.key] !== ''; }).map(function (d) { return d.label.toLowerCase() + ' ' + M.attrText(d, h.attr[d.key]); }).join(', '); }
+  function offerAttr(h) {
+    var have = A.fold([h.cim, h.leiras].join(' '));
+    return M.attrsOf(h.kat).filter(function (d) { var v = h.attr[d.key]; return v != null && v !== '' && have.indexOf(A.fold(M.attrText(d, v))) < 0; })
+      .map(function (d) { return d.label.toLowerCase() + ' ' + M.attrText(d, h.attr[d.key]); }).join(', ');
+  }
+  function offerDesc(h) { return [h.leiras, offerAttr(h), (M.ALLN[h.allapot] || '').toLowerCase()].filter(Boolean).join(', '); }
   function offerGroups() {
     var d = D(), g = [], idx = {};
     offerItems().forEach(function (h) { var s = h._site, k = s ? s.id : '-'; if (idx[k] == null) { idx[k] = g.length; g.push([s, []]); } g[idx[k]][1].push(h); });
@@ -1123,11 +1163,11 @@
           '<table><thead><tr><th scope="col">Anyag</th><th scope="col" class="r">Mennyiség</th><th scope="col" class="r">' + (k.pa ? 'Partnerár' : 'Ár') + '</th></tr></thead><tbody>' +
           gr[1].map(function (h) {
             var pa = k.pa && h.partnerAr > 0;
-            return '<tr><td><b>' + esc(h.cim) + '</b><small>' + esc([M.katName(h.kat), h.leiras, offerAttr(h), M.ALLN[h.allapot]].filter(Boolean).join(', ')) + '</small></td>' +
+            return '<tr><td><b>' + esc(h.cim) + '</b><small>' + esc(offerDesc(h)) + '</small></td>' +
               '<td class="r">' + esc(qtyOf(h._st.avail, h)) + '</td><td class="r' + (pa ? ' pa' : '') + '">' + priceCell(offerPrice(h, k.pa)) + (k.pa && prioActive(h) ? '<small>Partnereknek elsőként ' + esc(A.fmtDateIg(h.elsobbseg)) + '</small>' : '') + '</td></tr>';
           }).join('') + '</tbody></table>';
-      }).join('') : '<p style="margin-top:16px">Most nincs aktív, szabad készlettel rendelkező hirdetés.</p>') +
-      '<p class="sh-foot">Az árak a hirdetésekben megadott árak. Az anyag a megadott telephelyen vehető át, a szállítás külön díjért kérhető. Foglalást telefonon vagy e-mailben fogadunk. ' + esc(LEGAL) + '</p>';
+      }).join('') : '<p style="margin-top:16px">Jelenleg nincs olyan aktív hirdetés, amelyben van még szabad készlet.</p>') +
+      '<p class="sh-foot">Az árak megegyeznek a hirdetésekben megadott árakkal, és nem tartalmazzák az áfát. Az anyag a megadott telephelyen vehető át, a szállítás külön díjért kérhető. Foglalást telefonon vagy e-mailben fogadunk.</p>';
   }
   function offerText() {
     var k = S.kin, g = offerGroups(), eddig = k.eddig || A.addDays(14);
@@ -1139,13 +1179,13 @@
       if (s && s.ido) L.push('Átvétel ' + s.ido.charAt(0).toLowerCase() + s.ido.slice(1));
       gr[1].forEach(function (h) {
         L.push('- ' + h.cim + ', ' + qtyOf(h._st.avail, h) + ', ' + offerPrice(h, k.pa));
-        var ex = [h.leiras, offerAttr(h), M.ALLN[h.allapot]].filter(Boolean).join(', ');
+        var ex = offerDesc(h);
         if (ex) L.push('  ' + ex);
       });
       L.push('');
     });
-    if (!g.length) L.push('Most nincs aktív, szabad készlettel rendelkező hirdetés.', '');
-    L.push('Az árak a hirdetésekben megadott árak. Az anyag a megadott telephelyen vehető át, a szállítás külön díjért kérhető.', LEGAL);
+    if (!g.length) L.push('Jelenleg nincs olyan aktív hirdetés, amelyben van még szabad készlet.', '');
+    L.push('Az árak megegyeznek a hirdetésekben megadott árakkal, és nem tartalmazzák az áfát. Az anyag a megadott telephelyen vehető át, a szállítás külön díjért kérhető.');
     return L.join('\r\n') + '\r\n';
   }
   function offerHtml() {
@@ -1172,7 +1212,7 @@
         '<div class="tools"><button type="button" class="btn" data-act="kin-txt">' + ic('download') + 'Letöltés (.txt)</button>' +
           '<button type="button" class="btn" data-act="kin-html">' + ic('download') + 'Letöltés (.html)</button>' +
           '<button type="button" class="btn btn-primary" data-act="print">' + ic('file') + 'Nyomtatás</button></div></div>' +
-        '<p class="hint" style="margin-top:10px">A lapot továbbadhatja a partnereinek. Az app nem küldi el, a letöltött fájlt a saját levelezőjéből csatolhatja.</p></div>' +
+        '<p class="hint" style="margin-top:10px">A lapot továbbadhatja a partnereinek. Az eszköz nem küldi el, a letöltött fájlt a saját levelezőjéből küldheti tovább.</p></div>' +
       '<div class="sheet-wrap"><article class="sheet" id="kin-sheet" aria-label="Kínálatlap">' + offerSheet() + '</article></div>';
     var redraw = function () { document.getElementById('kin-sheet').innerHTML = offerSheet(); };
     document.getElementById('k-site').addEventListener('change', function (e) { k.site = e.target.value; redraw(); });
@@ -1194,7 +1234,7 @@
   function exportDeals() {
     var d = D();
     var rows = [['Bizonylatszám', 'Állapot', 'Létrehozva', 'Átadva', 'Vevő', 'Megbízható partner', 'Kapcsolattartó', 'Telefon', 'E-mail', 'Tétel', 'Telephely', 'Mennyiség', 'Egység',
-      'Egységár (Ft)', 'Anyag ára (Ft)', 'Szállítási díj (Ft)', 'Összesen (Ft)', 'Átvétel', 'Foglalva eddig', 'Megjegyzés']].concat(d.deals.map(function (x) {
+      'Egységár (Ft + áfa)', 'Anyag ára (Ft + áfa)', 'Szállítási díj (Ft + áfa)', 'Összesen (Ft + áfa)', 'Átvétel', 'Foglalva eddig', 'Megjegyzés']].concat(d.deals.map(function (x) {
       var h = d.byId[x.hirdetes];
       return [x.szam || '', dealState(x)[0], x.letrehozva, x.atadva || '', x.vevo, isPartner(x.partner) ? 'igen' : 'nem', x.szerep || '', x.telefon || '', x.email || '',
         h ? h.cim : '', h && h._site ? h._site.nev : '', plain(x.menny), h ? h.egyseg : '', x.egysegar == null ? '' : plain(Math.round(x.egysegar * 100) / 100),
@@ -1210,19 +1250,19 @@
     var how = a.indexOf('szemelyes') > -1 ? 'Az anyagért személyesen mennénk el a megadott helyszínre.' : 'A szállítás részleteit egyeztetnénk Önökkel.';
     var body = 'Tisztelt ' + h.szerep + '!\n\n' +
       'Az Anyagpiacon láttuk a hirdetésüket (' + h.cim + (h.leiras ? ', ' + h.leiras : '') + ', ' + A.fmtNum(h._st.avail) + ' ' + h.egyseg + ', ' + priceText(h) + ').\n\n' +
-      'Érdeklődnénk, hogy elérhető-e még a teljes mennyiség. ' + how + (h.partnerNekem > 0 ? ' Megbízható partnerként a hirdetésben jelzett ' + A.fmtFt(h.partnerNekem) + ' partnerárral számolnánk.' : '') + '\n\n' +
+      'Érdeklődnénk, hogy elérhető-e még a teljes mennyiség. ' + how + (h.partnerNekem > 0 ? ' Megbízható partnerként a hirdetésben jelzett ' + A.fmtFt(h.partnerNekem) + (h.armod === 'egyben' ? '' : unitOf(h)) + VAT + ' partnerárral számolnánk.' : '') + '\n\n' +
       'Kérjük, jelezzék, mikor lehetne megnézni és átvenni az anyagot.\n\nÜdvözlettel\n' + OWN.szerep + '\n' + OWN.nev;
     A.draftDialog({
       title: 'Érdeklődő üzenet', to: h.email, subject: 'Érdeklődés – ' + h.cim + ' (Anyagpiac)', body: body,
-      file: 'erdeklodes-' + A.slug(h.cim), hint: 'Az app nem küld üzenetet. A szöveget a saját levelezőjéből küldheti el, vagy telefonon is felhívhatja a hirdetőt.'
+      file: 'erdeklodes-' + A.slug(h.cim), hint: 'Az eszköz nem küld levelet. A szöveget a saját levelezőjéből küldheti el, vagy fel is hívhatja a hirdetőt.'
     });
   }
   function replyDraft(x) {
     var h = getL(x.hirdetes);
-    var body = 'Tisztelt ' + (x.szerep || 'Partnerünk') + '!\n\nKöszönjük az érdeklődést' + (h ? ' (' + h.cim + ', ' + A.fmtNum(x.menny) + ' ' + h.egyseg + ')' : '') + '.\n\n' +
+    var body = 'Tisztelt ' + (x.szerep || 'Partnerünk') + '!\n\nKöszönjük az érdeklődésüket' + (h ? ' (' + h.cim + ', ' + A.fmtNum(x.menny) + ' ' + h.egyseg + ')' : '') + '.\n\n' +
       (x.allapot === 'foglalva' && M.reservationLive(x) ? 'A kért mennyiséget ' + A.fmtDateIg(x.foglalvaEddig) + ' lefoglaltuk Önöknek. ' : 'A kért mennyiség jelenleg rendelkezésre áll. ') +
-      (x.vegosszeg != null ? 'Az ár ' + A.fmtFt(x.vegosszeg) + (x.szallDij ? ', ebből a szállítási díj ' + A.fmtFt(x.szallDij) : '') + '. ' : '') +
-      (h && h._site ? 'Az anyag a ' + h._site.nev + ' telephelyen vehető át (' + place(h._site) + '), ' + String(h._site.ido || '').toLowerCase() + '.' : '') +
+      (x.vegosszeg != null ? 'Ennek ára ' + ft(x.vegosszeg) + (x.szallDij ? ', ebből a szállítási díj ' + ft(x.szallDij) : '') + '. ' : '') +
+      (h && h._site ? 'Az átvétel helye ' + (/^[aáeéiíoóöőuúüű]/i.test(h._site.nev) ? 'az ' : 'a ') + h._site.nev + ' (' + place(h._site) + '), ' + String(h._site.ido || '').toLowerCase() + '.' : '') +
       '\n\nKérjük, jelezzék, mikor jönnének érte.\n\nÜdvözlettel\n' + OWN.szerep + '\n' + OWN.nev + '\n' + OWN.telefon;
     A.draftDialog({ title: 'Válaszlevél', to: x.email || '', subject: 'Válasz az érdeklődésre – ' + (h ? h.cim : 'Anyagpiac'), body: body, file: 'valasz-' + A.slug(x.vevo) });
   }
@@ -1238,7 +1278,7 @@
     setMem = null; S.site = ''; S.ownState = ''; S.imp = null; S.kin = { site: '', pa: false, eddig: '' }; dirty();
   }
   function doPrint() {
-    try { window.print(); } catch (e) { A.toast('A nyomtatás itt nem indítható. Töltse le a fájlt, és onnan nyomtasson.'); }
+    try { window.print(); } catch (e) { A.toast('A nyomtatás itt nem indítható. Töltse le a fájlt, és a letöltött fájlból nyomtasson.'); }
   }
   function extend(x) {
     var def = M.reservationLive(x) ? M.nextFriday(x.foglalvaEddig) : M.nextFriday();
@@ -1250,7 +1290,7 @@
         if (!v || v < A.today()) { msg.textContent = 'Adjon meg mai vagy későbbi dátumot.'; msg.className = 'err'; return false; }
         if (!M.reservationLive(x) && h) {
           var st = M.stock(h, D().deals, x.id);
-          if (x.menny > st.avail + 1e-9) { msg.textContent = 'Közben csak ' + qtyOf(st.avail, h) + ' maradt szabadon. Szerkessze az ügyletet kisebb mennyiségre.'; msg.className = 'err'; return false; }
+          if (x.menny > st.avail + 1e-9) { msg.textContent = 'Időközben csak ' + qtyOf(st.avail, h) + ' maradt szabadon. Írjon be kisebb mennyiséget az ügyletnél.'; msg.className = 'err'; return false; }
         }
         saveDeal(Object.assign({}, x, { foglalvaEddig: v, allapot: 'foglalva' })); counts();
         A.toast('A foglalás ' + A.fmtDateIg(v) + ' érvényes.');
@@ -1270,9 +1310,9 @@
       var x = getDeal(r.id), da = t.getAttribute('data-deal');
       if (!x) return;
       if (da === 'bizonylat-txt') { A.download('bizonylat-' + A.slug(x.szam) + '.txt', '﻿' + receiptText(x), 'text/plain;charset=utf-8'); A.toast('A bizonylat letöltése elindult.'); }
-      else if (da === 'lemond') A.confirm({ title: 'Ügylet lemondása', text: 'Lemondja ezt az ügyletet (' + x.vevo + ')? A foglalt mennyiség visszakerül a szabad készletbe.', ok: 'Lemondás', danger: true })
+      else if (da === 'lemond') A.confirm({ title: 'Ügylet lemondása', text: 'Biztosan lemondja ezt az ügyletet (' + x.vevo + ')? A foglalt mennyiség visszakerül a szabad készletbe.', ok: 'Lemondás', danger: true })
         .then(function (ok) { if (!ok) return; saveDeal(Object.assign({}, x, { allapot: 'lemondva' })); counts(); A.toast('Az ügylet lemondva.'); render(A.route(), false); A.focusTitle(); });
-      else if (da === 'visszavon') A.confirm({ title: 'Átadás visszavonása', text: 'Visszavonja ezt az átadást (' + x.szam + ', ' + x.vevo + ')? A mennyiség visszakerül a szabad készletbe, a bizonylat érvénytelen lesz, a számát az app nem adja ki újra.', ok: 'Visszavonás', danger: true })
+      else if (da === 'visszavon') A.confirm({ title: 'Átadás visszavonása', text: 'Visszavonja ezt az átadást (' + x.szam + ', ' + x.vevo + ')? A mennyiség visszakerül a szabad készletbe, a bizonylat érvénytelenné válik, a számát az eszköz nem adja ki újra.', ok: 'Visszavonás', danger: true })
         .then(function (ok) { if (!ok) return; saveDeal(Object.assign({}, x, { allapot: 'lemondva', szamErvenytelen: x.szam, szam: '', atadva: '' })); counts(); A.toast('Az átadás visszavonva, a készlet visszaállt.'); render(A.route(), false); A.focusTitle(); });
       else if (da === 'ujranyit') { saveDeal(Object.assign({}, x, { allapot: 'erdeklodes' })); counts(); A.toast('Az ügylet újra érdeklődésként látszik.'); render(A.route(), false); A.focusTitle(); }
       else if (da === 'hosszabbit') extend(x);
@@ -1288,7 +1328,7 @@
     }
     else if (act === 'torles' && h && h.sajat) {
       var nd = D().deals.filter(function (x) { return x.hirdetes === h.id; }).length;
-      A.confirm({ title: 'Hirdetés törlése', text: 'Biztosan törli ezt a hirdetést (' + h.cim + ')? A törlés ebből a böngészőből végleg eltávolítja' + (nd ? ', a hozzá tartozó ' + nd + ' ügylet a listában marad.' : '.'), ok: 'Törlés', danger: true })
+      A.confirm({ title: 'Hirdetés törlése', text: 'Biztosan törli ezt a hirdetést (' + h.cim + ')? A hirdetés végleg törlődik ebből a böngészőből' + (nd ? ', a hozzá tartozó ' + nd + ' ügylet viszont a listában marad.' : '.'), ok: 'Törlés', danger: true })
         .then(function (ok) { if (!ok) return; store.remove(h.id); dirty(); counts(); A.toast('A hirdetés törölve.'); if (r.name === 'sajat') { renderOwn(); A.focusTitle(); } else A.go('sajat'); });
     } else if (act === 'reset') {
       A.confirm({ title: 'Mintaadatok visszaállítása', text: 'A saját hirdetései, telephelyei, partnerei, ügyletei és beállításai törlődnek, és az eredeti mintaadatok állnak vissza.', ok: 'Visszaállítás', danger: true })
@@ -1311,12 +1351,12 @@
     else if (act === 'site-del') {
       var s = D().siteById[id]; if (!s) return;
       var cnt = D().listings.filter(function (x) { return x.sajat && x.telephely === id; }).length;
-      if (cnt) A.dialog({ title: 'A telephely nem törölhető', text: 'A(z) ' + s.nev + ' telephelyen ' + cnt + ' hirdetés van. Előbb helyezze át őket másik telephelyre, vagy törölje őket.', small: true, alert: true, actions: [{ label: 'Rendben', kind: 'primary' }] });
+      if (cnt) A.dialog({ title: 'A telephely nem törölhető', text: 'Ezen a telephelyen (' + s.nev + ') ' + cnt + ' hirdetés van. Előbb helyezze át őket egy másik telephelyre, vagy törölje a hirdetéseket.', small: true, alert: true, actions: [{ label: 'Rendben', kind: 'primary' }] });
       else A.confirm({ title: 'Telephely törlése', text: 'Biztosan törli ezt a telephelyet (' + s.nev + ')?', ok: 'Törlés', danger: true })
         .then(function (ok) { if (!ok) return; siteStore.remove(id); dirty(); counts(); A.toast('A telephely törölve.'); renderSites(); A.focusTitle(); });
     } else if (act === 'partner-del') {
       var p = D().partnerById[id]; if (!p) return;
-      A.confirm({ title: 'Partner törlése', text: 'Biztosan törli a megbízható partnerek közül (' + p.nev + ')? A korábbi ügyletei megmaradnak.', ok: 'Törlés', danger: true })
+      A.confirm({ title: 'Partner törlése', text: 'Biztosan törli ezt a céget a megbízható partnerek közül (' + p.nev + ')? A korábbi ügyletei megmaradnak.', ok: 'Törlés', danger: true })
         .then(function (ok) { if (!ok) return; partnerStore.remove(id); dirty(); counts(); A.toast('A partner törölve.'); renderPartners(); A.focusTitle(); });
     } else if (act === 'band-add') { document.getElementById('bands').insertAdjacentHTML('beforeend', bandRow(null)); var ins = document.querySelectorAll('#bands [data-km]'); ins[ins.length - 1].focus(); }
     else if (act === 'band-del') { var row = t.closest('.band'); if (row) row.remove(); var nb = document.querySelector('[data-act="band-add"]'); if (nb) nb.focus(); }

@@ -14,6 +14,9 @@ artifactot (artifact/<m>.html) is helyi fájlként nyitja meg.
      csomagár, megegyezés, kategóriánkénti tulajdonságok (űrlap, részlet, szűrő), ügyletek és bizonylat (.txt, nyomtatás),
      megbízható partnerek, szállítási díj (megye és távolságsáv), CSV-import és -export, áttekintés (a tárolt adatból
      visszaszámolva), kínálatlap (.txt, .html, nyomtatás); régi (v1) és sérült tárolt adat.
+  2c. Anyagpiac fényképek: a 30 mintahirdetés képe (ap-img.js, webp data URI, legfeljebb 60 KB) a kártyán, a saját
+     hirdetéseken és nagyobban a részletlapon; nem törött, van alt szöveg, külső kérés nincs; csak az azonosító és a
+     kategória együttes egyezésére jár kép, máskor a kategória ikonja marad.
   4. Próba-átnevezés: customize.py --name "Mintacég" után a „Konstruo” név sehol nem marad (cím, kis jel,
      modulsáv, levél, saját hirdetés, artifact).
 
@@ -30,6 +33,7 @@ modules-buildhez: sh tools/build-all.sh, utána KONSTRUO_SRC=modules KONSTRUO_BR
 Kilépési kód 0, ha minden ellenőrzés átment.
 """
 import base64
+import json
 import math
 import os
 import re
@@ -223,7 +227,7 @@ def func_alv(browser, bname, kind, path):
     check('CSV letöltés megtörténik (.csv)', name.endswith('.csv'), name)
     check('CSV: UTF-8 BOM és pontosvessző', data[:3] == b'\xef\xbb\xbf' and lines[0].startswith('Cégnév;Szakma;Megye'), lines[0][:40])
     check('CSV: 24 partner + fejléc', len(lines) == 25, len(lines))
-    check('CSV: ékezetek rendben', 'Győr-Moson-Sopron' in txt and 'Hűtő- és klímaszerelő képesítés' in txt and 'Példa Villszer Bt.' in txt)
+    check('CSV: ékezetek rendben', 'Győr-Moson-Sopron' in txt and 'Hűtő- és klímaszerelői képesítés' in txt and 'Példa Villszer Bt.' in txt)
 
     # részletlap + ajánlatkérés
     pg.go('#/partner/p01')
@@ -237,11 +241,11 @@ def func_alv(browser, bname, kind, path):
     eml = data.decode('utf-8')
     subj = re.search(r'Subject: =\?UTF-8\?B\?([^?]+)\?=', eml)
     subj = base64.b64decode(subj.group(1)).decode('utf-8') if subj else ''
-    check('.eml letöltés, címzett és tárgy', name.endswith('.eml') and 'To: minta.burkolo@pelda.hu' in eml and subj.startswith('Ajánlatkérés – Burkolás'), f'{name} {subj}')
+    check('.eml letöltés, címzett és tárgy', name.endswith('.eml') and 'To: minta.burkolo@pelda.hu' in eml and subj.startswith('Ajánlatkérés – burkolás'), f'{name} {subj}')
     check('.eml: ékezetes szöveg UTF-8-ban', 'Üdvözlettel' in eml and 'ajánlatukat' in eml)
     name, data = pg.download(lambda: p.click('.dlg-acts .btn:has-text(".txt")'))
     t2 = data.decode('utf-8-sig')
-    check('.txt letöltés, ékezetek rendben', name.endswith('.txt') and t2.startswith('Címzett') and 'Ajánlatkérés – Burkolás' in t2 and 'Üdvözlettel' in t2)
+    check('.txt letöltés, ékezetek rendben', name.endswith('.txt') and t2.startswith('Címzett') and 'Ajánlatkérés – burkolás' in t2 and 'Üdvözlettel' in t2)
     p.keyboard.press('Escape')
     check('Esc bezárja az ablakot', p.locator('.dlg').count() == 0)
 
@@ -318,6 +322,31 @@ def func_alv(browser, bname, kind, path):
     pg.reload()
     check('visszaállítás után újratöltve is 24', pg.count() == 24)
 
+    # András R3 (2026-12-10): „-tól/-től” dátumrag, összevont szakma, régi mentett nevek átírása
+    tol = p.evaluate("Array.from({length: 31}, (_, i) => KApp.dayTol(i + 1)).join(' ')")
+    want = ('1-jétől 2-ától 3-ától 4-étől 5-étől 6-ától 7-étől 8-ától 9-étől 10-étől 11-étől 12-étől 13-ától 14-étől 15-étől '
+            '16-ától 17-étől 18-ától 19-étől 20-ától 21-étől 22-étől 23-ától 24-étől 25-étől 26-ától 27-étől 28-ától 29-étől 30-ától 31-étől')
+    check('dátumrag a nap sorszámnevéhez igazodik (1-jétől, 2-ától, 4-étől, 21-étől, 30-ától)', tol == want, tol)
+    check('fmtDateTol: „2026. december 28-ától”', p.evaluate("KApp.fmtDateTol('2026-12-28')") == '2026. december 28-ától')
+    opts = p.locator('#f-szakma option').all_inner_texts()
+    check('egy szakma „Gipszkarton és szárazépítés”, külön Gipszkarton és Szárazépítés nincs',
+          'Gipszkarton és szárazépítés' in opts and 'Gipszkarton' not in opts and 'Szárazépítés' not in opts and len(opts) == 14, opts)
+    p.evaluate("""localStorage.setItem('konstruo-alvallalkozok-v1', JSON.stringify({deleted: [], edited: {p06: Object.assign({}, store_p06())},
+        added: [{id: 'u-regi', nev: 'Teszt Régi Szakma Kft.', szakma: 'Szárazépítés', megye: 'Pest', letszam: 3, szabadTol: '', szabadFo: 0,
+                 jog: ['Hegesztő minősítés', 'Hegesztői minősítés'], munkak: [], megjegyzes: '', ertekeles: '', utolso: '', kapcsolat: 'Ügyvezető', telefon: '', email: ''}]}))"""
+               .replace('store_p06()', "{id: 'p06', nev: 'Példa Gipszkarton Kft.', szakma: 'Gipszkarton', megye: 'Pest', jog: ['Hűtő- és klímaszerelő képesítés']}"))
+    pg.reload()
+    pg.go('#/partnerek')
+    saved = json.loads(p.evaluate("localStorage.getItem('konstruo-alvallalkozok-v1')"))
+    reg = saved['added'][0]
+    check('régi mentett szakmanevek átírva (Gipszkarton, Szárazépítés → Gipszkarton és szárazépítés)',
+          saved['edited']['p06']['szakma'] == 'Gipszkarton és szárazépítés' and reg['szakma'] == 'Gipszkarton és szárazépítés', saved)
+    check('régi igazolásnevek átírva, ismétlés nélkül', reg['jog'] == ['Hegesztői minősítés'] and saved['edited']['p06']['jog'] == ['Hűtő- és klímaszerelői képesítés'], saved)
+    opts = p.locator('#f-szakma option').all_inner_texts()
+    check('átírás után sincs külön Gipszkarton vagy Szárazépítés a szűrőben', 'Gipszkarton' not in opts and 'Szárazépítés' not in opts, opts)
+    p.evaluate("localStorage.removeItem('konstruo-alvallalkozok-v1')")
+    pg.reload()
+
     # bemutató (közös réteg) és a modulsáv
     p.click('.k-guide')
     check('a Bemutató ablak megnyílik', p.locator('.k-pop').count() == 1)
@@ -336,7 +365,7 @@ def func_ap(browser, bname, kind, path):
     p = pg.p
     check('28 aktív hirdetés (2 elkelt rejtve)', pg.count() == 28, pg.count())
     text_rules(pg, 'lista')
-    check('a felelősségi sor látszik', 'a hirdető és a vevő felel' in p.locator('.legal').inner_text())
+    check('a felelősségi sor látszik', 'az átadó és az átvevő felel' in p.locator('.legal').inner_text())
     p.check('#f-elkelt')
     check('elkeltek mutatása (30)', pg.count() == 30, pg.count())
     p.uncheck('#f-elkelt')
@@ -448,6 +477,19 @@ def func_ap(browser, bname, kind, path):
     pg.reload()
     pg.go('#/hirdetesek')
     check('mintaadatok visszaállítva (28 aktív, 7 saját)', pg.count() == 28 and p.locator('[data-cnt="own"]').inner_text() == '7')
+    # András R3 (2026-12-10): nettó árak „+ áfa” jelöléssel, a régi CSV-fejléc továbbra is beolvasható
+    cols = p.evaluate('APM.CSV_COLS')
+    check('CSV-fejléc: az árak „(Ft + áfa)” jelöléssel, „bruttó” nincs', all(c in cols for c in ('Ár (Ft + áfa)', 'Kedvezményes ár (Ft + áfa)', 'Partnerár (Ft + áfa)'))
+          and not any('brutt' in c.lower() for c in cols), cols)
+    old = p.evaluate("""APM.importCSV('Megnevezés;Kategória;Mennyiség;Egység;Ár módja;Ár (Ft);Partnerár (Ft);Telephely;Lejárati idő\\n'
+        + 'Teszt régi fejléc;Kötőanyag;4;zsák;egységár;2000;1800;Teszt telep;2027-03-01', [{id: 'tp-teszt', nev: 'Teszt telep'}])""")
+    it = (old.get('items') or [{}])[0]
+    check('régi CSV-fejléc (Ár (Ft), Partnerár (Ft), Lejárati idő) is beolvasható', not old['warnings'] and it.get('ar') == 2000 and it.get('partnerAr') == 1800
+          and (it.get('attr') or {}).get('lejarat') == '2027-03-01', old)
+    pg.go('#/hirdetes/h01')
+    d = re.sub(r'Ft\s+/', 'Ft/', re.sub(r'\s+', ' ', norm(p.locator('.detail').inner_text())))
+    check('részletlap: ár, összeg, lépcső és partnerár mellett „+ áfa”', '3 900 Ft/m² + áfa' in d and 'Összesen 70 200 Ft + áfa' in d
+          and '30 m²-től 3 500 Ft/m² + áfa' in d and 'Megbízható partnereknek 3 300 Ft/m² + áfa' in d, d[:300])
 
     p.click('.k-guide')
     text_rules(pg, 'bemutató ablak')
@@ -554,7 +596,7 @@ def func_ap2(browser, bname, kind, path):
     p.click('#hform button[type=submit]')
     p.wait_for_timeout(200)
     d = norm(p.locator('.detail').inner_text())
-    check('c) árlépcső a részletlapon (10 db-től 800 Ft / db), a telephely az új raktár', '10 db-től 800 Ft / db' in d and 'Teszt raktár Őrbottyán' in d, d[:200])
+    check('c) árlépcső a részletlapon (10 db-től 800 Ft/db + áfa), a telephely az új raktár', '10 db-től 800 Ft/db + áfa' in d and 'Teszt raktár Őrbottyán' in d, d[:200])
     lid = p.evaluate('location.hash').split('/')[-1]
     pg.go('#/telephelyek')
     p.click(f'[data-act="site-del"][data-id="{new_site}"]')
@@ -624,7 +666,7 @@ def func_ap2(browser, bname, kind, path):
     mine = [x for x in ap_state(p)['deals'] if x['vevo'] == 'Teszt Foglaló Kft.'][0]
     check('b) a foglalás lejárta után a 13 m² magától visszaszabadul (szabad 13, foglalva csak a minta 30)', st['reserved'] == 30 and st['avail'] == 13 and mine['allapot'] == 'foglalva', st)
     pg.go('#/ugylet/' + mine['id'])
-    check('b) a lejárt foglalás ügyletén „Lejárt foglalás” és figyelmeztetés', 'Lejárt foglalás' in p.locator('.d-head').text_content() and 'visszaszabadult' in p.locator('.view').inner_text())
+    check('b) a lejárt foglalás ügyletén „Lejárt foglalás” és figyelmeztetés', 'Lejárt foglalás' in p.locator('.d-head').text_content() and 'visszakerült a szabad készletbe' in p.locator('.view').inner_text())
     check('konzolhiba 0 (telephely, készlet, foglalás)', not pg.errors, '; '.join(pg.errors[:2]))
     pg.close()
 
@@ -678,7 +720,7 @@ def func_ap2(browser, bname, kind, path):
     p.select_option('#i-vevo', 'pa1')
     p.fill('#i-menny', '10')
     t = summ()
-    check('f) megbízható partner ára (3 300 Ft, 33 000 Ft)', '3 300 Ft' in t and '33 000 Ft' in t and 'partner ára' in t, t)
+    check('f) megbízható partner ára (3 300 Ft, 33 000 Ft)', '3 300 Ft' in t and '33 000 Ft + áfa' in t and 'Partnerár' in t, t)
     check('f) partner választásakor az elérhetőségei kitöltődnek', p.input_value('#i-email').endswith('@pelda.hu') and not p.locator('#i-vevonev').is_visible())
     p.select_option('#i-vevo', 'pa4')
     check('f) partnerár nélküli (csak elsőbbséges) partner a normál árat kapja', '39 000 Ft' in summ(), summ())
@@ -786,7 +828,7 @@ def func_ap2(browser, bname, kind, path):
     p.wait_for_timeout(200)
     d = norm(p.locator('.detail').inner_text())
     check('d) a részletlapon a kategória tulajdonságai (szín, vastagság)', 'antracit' in d and '8 cm' in d and '20×20 cm' in d, d[:300])
-    check('c) csomagár a részletlapon (32 000 Ft / csomag, 3 csomag és 5 m² arányosan 112 000 Ft)', '32 000 Ft' in d and '/ csomag' in d and '112 000 Ft' in d, d[:300])
+    check('c) csomagár a részletlapon (32 000 Ft/csomag + áfa, 3 csomag és 5 m² arányosan 112 000 Ft + áfa)', '32 000 Ft' in d and '/csomag + áfa' in d and '112 000 Ft + áfa' in d, d[:300])
     tid = p.evaluate('location.hash').split('/')[-1]
     pg.go(f'#/eladas/{tid}')
     p.fill('#i-vevonev', 'Teszt Csomagos Kft.')
@@ -819,7 +861,7 @@ def func_ap2(browser, bname, kind, path):
     pg.go('#/hirdetes/h21')
     check('c) megegyezés szerinti mintahirdetés a piacon', 'Ár megegyezés szerint' in p.locator('.detail').inner_text())
     pg.go('#/hirdetes/h27')
-    check('c) csomagáras mintahirdetés (32 000 Ft / csomag)', '/ csomag' in p.locator('.detail').inner_text())
+    check('c) csomagáras mintahirdetés (32 000 Ft/csomag + áfa)', '/csomag + áfa' in p.locator('.detail').inner_text())
     check('konzolhiba 0 (ár, szállítás, tulajdonságok)', not pg.errors, '; '.join(pg.errors[:2]))
     pg.close()
 
@@ -828,7 +870,7 @@ def func_ap2(browser, bname, kind, path):
     # ---- e) érdeklődés → foglalva → átadva, bizonylat
     pg.go('#/erdeklodesek')
     check('e) Érdeklődések: 10 mintaügylet', p.locator('#deal-list .deal-row').count() == 10, p.locator('#deal-list .deal-row').count())
-    check('e) a fejléc külön mutatja az élő és a lejárt foglalást', p.locator('#subtitle').inner_text() == '2 új érdeklődés, 1 élő foglalás, 1 lejárt foglalás', p.locator('#subtitle').inner_text())
+    check('e) a fejléc külön mutatja az élő és a lejárt foglalást', p.locator('#subtitle').inner_text() == '2 új érdeklődés, 1 érvényes foglalás, 1 lejárt foglalás', p.locator('#subtitle').inner_text())
     seq = sorted((x['atadva'], x['szam']) for x in ap_state(p)['deals'] if x['allapot'] == 'atadva')
     check('e) a mintabizonylatok száma időrendben nő', [n for _, n in seq] == sorted(n for _, n in seq), seq)
     text_rules(pg, 'Érdeklődések')
@@ -842,7 +884,7 @@ def func_ap2(browser, bname, kind, path):
     check('e) az ügylet lépései, a jelenlegi az Érdeklődés', p.locator('.steps [aria-current="step"]').inner_text() == 'Érdeklődés')
     p.click('[data-deal="valasz"]')
     p.wait_for_selector('.dlg #dl-body')
-    check('e) válaszlevél-tervezet (nem küld semmit)', 'Köszönjük az érdeklődést' in p.input_value('#dl-body'))
+    check('e) válaszlevél-tervezet (nem küld semmit)', 'Köszönjük az érdeklődésüket' in p.input_value('#dl-body'))
     text_rules(pg, 'válaszlevél')
     p.keyboard.press('Escape')
     p.wait_for_timeout(150)
@@ -980,7 +1022,7 @@ def func_ap2(browser, bname, kind, path):
     p.wait_for_selector('#imp-sum')
     errs = p.locator('.err-list').inner_text()
     check('h) hibás sorok: 1 rendben, 4 hibás', p.locator('#imp-sum').inner_text() == '1 sor rendben, 4 hibás', p.locator('#imp-sum').inner_text())
-    check('h) olvasható hibaüzenetek a fájl valódi sorszámával (üres sor után is)', all(s in errs for s in ('3. sor', 'Ismeretlen kategória (Tégla)', '4. sor', 'A mennyiség nem pozitív szám (-5)', '6. sor', 'Ismeretlen telephely (Nincs ilyen raktár)', '7. sor', 'A partnerár ne legyen több a normál árnál')), errs[:400])
+    check('h) olvasható hibaüzenetek a fájl valódi sorszámával (üres sor után is)', all(s in errs for s in ('3. sor', 'Ismeretlen kategória (Tégla)', '4. sor', 'A mennyiség nem pozitív szám (-5)', '6. sor', 'Ismeretlen telephely (Nincs ilyen raktár)', '7. sor', 'A partnerár ne legyen magasabb a normál árnál')), errs[:400])
     text_rules(pg, 'import hibalista')
     p.fill('#imp-text', 'Név;Darab\nValami;3')
     p.click('[data-act="imp-check"]')
@@ -1007,10 +1049,10 @@ def func_ap2(browser, bname, kind, path):
           any(r.startswith('Teszt pont és vessző|1 200,5') for r in [norm(x) for x in imp_ok]) and any(r.startswith('Teszt tizedespont|1,5') for r in [norm(x) for x in imp_ok]), imp_ok)
     check('h) számok: kétértelmű mennyiség soronként érthető üzenettel (6. sor)',
           '6. sor, Teszt kétértelmű mennyiség' in errs and 'Kétféleképpen érthető szám a Mennyiség oszlopban (1.200), ez lehet 1200 vagy 1,2' in errs and
-          'Írja ezres tagolás nélkül (1200), a tizedest pedig vesszővel (1,2)' in errs, errs[:500])
+          'Írja ezres tagolás nélkül vagy szóközzel (1200), a tizedesjegyeket pedig vesszővel válassza el (1,2)' in errs, errs[:500])
     check('h) számok: kétértelmű ár és partnerár (7. és 8. sor), mellékhiba nélkül',
-          '7. sor' in errs and 'az Ár (Ft) oszlopban (2.500), ez lehet 2500 vagy 2,5' in errs and '8. sor' in errs and 'a Partnerár (Ft) oszlopban (1.500)' in errs and
-          'nem pozitív szám' not in errs and 'hiányzik' not in errs and 'ne legyen több' not in errs, errs[:600])
+          '7. sor' in errs and 'az Ár (Ft + áfa) oszlopban (2.500), ez lehet 2500 vagy 2,5' in errs and '8. sor' in errs and 'a Partnerár (Ft + áfa) oszlopban (1.500)' in errs and
+          'nem pozitív szám' not in errs and 'hiányzik' not in errs and 'ne legyen magasabb' not in errs, errs[:600])
     cols = head.split(';')
     vrow = dict(zip(['Megnevezés', 'Kategória', 'Mennyiség', 'Egység', 'Ár módja', 'Ár (Ft)', 'Telephely', 'Vastagság'],
                     ['Teszt kétértelmű vastagság', 'OSB és lapanyag', '10', 'db', 'egységár', '1500', 'Központi raktár', '1.200']))
@@ -1056,7 +1098,7 @@ def func_ap2(browser, bname, kind, path):
         opn = [x for x in st['deals'] if x['allapot'] == 'erdeklodes']
         tiles = {k: norm(p.locator(f'[data-stat="{k}"]').inner_text()) for k in ('atadas', 'penz', 'ujra', 'keszlet')}
         ok = f'{len(done)} átadás' in tiles['atadas'] and fmt_ft(money) in tiles['penz'] and fmt_ft(money + ship) in tiles['penz'] and \
-            fmt_ft(val) in tiles['keszlet'] and f'{len(own_live)} aktív tétel, {len(res)} élő foglalás, {len(opn)} új érdeklődés' in tiles['keszlet']
+            fmt_ft(val) in tiles['keszlet'] and f'{len(own_live)} aktív tétel, {len(res)} érvényes foglalás, {len(opn)} új érdeklődés' in tiles['keszlet']
         check(f'i) áttekintés {label}: a csempék a tárolt adatból visszaszámolhatók', ok, tiles)
         if fixed:
             check(f'i) áttekintés {label}: a kézzel számolt értékek', (len(done), money, ship, val, len(own_live), len(res), len(opn)) == fixed and
@@ -1107,11 +1149,11 @@ def func_ap2(browser, bname, kind, path):
     check('j) partnerárakkal (3 300 Ft)', '3 300 Ft' in sheet)
     p.select_option('#k-site', 'tp-budaors')
     sheet = norm(p.locator('#kin-sheet').inner_text())
-    check('j) telephelyre szűrve (Budaörs, 2 tétel)', 'Mázas gres padlólap' in sheet and 'EUR raklap' in sheet and 'Hegesztett betonacél háló' not in sheet)
+    check('j) telephelyre szűrve (Budaörs, 2 tétel)', 'Mázas gres padlólap' in sheet and 'EUR-raklap' in sheet and 'Hegesztett betonacélháló' not in sheet)
     name, data = pg.download(lambda: p.click('[data-act="kin-txt"]'))
     t = data.decode('utf-8')
     lines = [ln for ln in t.splitlines() if ':' in ln]
-    check('j) kínálatlap .txt: fájlnév, BOM, tételek, ékezetek, kettőspont nincs', re.match(r'^kinalat-[a-z0-9-]+-\d{4}-\d{2}-\d{2}\.txt$', name) and t.startswith('﻿') and 'Mázas gres padlólap' in t and 'EUR raklap' in t and '3 300 Ft' in norm(t) and not lines, name + ' ' + '; '.join(lines[:2]))
+    check('j) kínálatlap .txt: fájlnév, BOM, tételek, ékezetek, kettőspont nincs', re.match(r'^kinalat-[a-z0-9-]+-\d{4}-\d{2}-\d{2}\.txt$', name) and t.startswith('﻿') and 'Mázas gres padlólap' in t and 'EUR-raklap' in t and '3 300 Ft' in norm(t) and not lines, name + ' ' + '; '.join(lines[:2]))
     name, data = pg.download(lambda: p.click('[data-act="kin-html"]'))
     t = data.decode('utf-8')
     check('j) kínálatlap .html: önálló lap, szkript nélkül', name.endswith('.html') and t.lower().startswith('<!doctype html') and 'Mázas gres padlólap' in t and '<script' not in t.lower() and 'http' not in t, name)
@@ -1252,6 +1294,111 @@ def shots_ap2(browser, out):
             pg.p.screenshot(path=os.path.join(out, f'anyagpiac2-{name}-{w}.jpg'), type='jpeg', quality=82)
             pg.close()
     print(f'\nképek: {out}')
+
+
+AP_IMG_JS = """() => [...document.querySelectorAll('#view img')].map(i => {
+    const c = i.closest('article, figure');  // layout size (offset*): the hover zoom must not count
+    return { id: c && c.querySelector('[data-open]') ? c.querySelector('[data-open]').getAttribute('data-open') : '',
+      src: i.getAttribute('src') || '', alt: i.getAttribute('alt') || '', ok: i.complete && i.naturalWidth > 0, nw: i.naturalWidth,
+      w: i.offsetWidth, h: i.offsetHeight, cw: c ? c.offsetWidth : i.offsetWidth, fig: i.closest('figure') ? 1 : 0 };
+})"""
+
+
+def ap_img_source():
+    """ap-img.js: 30 kép, mind webp, 800 px széles, legfeljebb 60 KB, kategóriája egyezik a mintahirdetésével."""
+    print('\nAnyagpiac fényképek: ap-img.js')
+    js = open(os.path.join(SRC, 'anyagpiac', 'ap-img.js'), encoding='utf-8').read()
+    rows = re.findall(r"(h\d\d): \['([a-z]+)', '([^']*)', 'data:image/webp;base64,([A-Za-z0-9+/=]+)'\]", js)
+    check('ap-img.js: 30 kép (h01–h30)', [r[0] for r in rows] == ['h%02d' % i for i in range(1, 31)], [r[0] for r in rows])
+    seed = open(os.path.join(SRC, 'anyagpiac', 'ap-model.js'), encoding='utf-8').read()
+    seed = seed[seed.index('var SEED = ['):seed.index('M.seedListings')]
+    kats = re.findall(r"^    \['[^']+', '([a-z]+)',", seed, re.M)
+    check('ap-img.js: minden kép kategóriája egyezik a mintahirdetésével', len(kats) == 30 and [r[1] for r in rows] == kats)
+    bad, sizes = [], []
+    for hid, _, alt, b64 in rows:
+        b = base64.b64decode(b64)
+        w = (int.from_bytes(b[24:27], 'little') + 1 if b[12:16] == b'VP8X' else
+             int.from_bytes(b[26:28], 'little') & 0x3fff if b[12:16] == b'VP8 ' else 0)
+        sizes.append(len(b))
+        if not (b[:4] == b'RIFF' and b[8:12] == b'WEBP' and w == 800 and len(b) <= 60 * 1024):
+            bad.append(f'{hid} {len(b)} B, {w} px')
+        if len(alt) < 25 or ':' in alt or FORBIDDEN.search(alt) or re.search(r'\bAI\b', alt):
+            bad.append(f'{hid} alt')
+    check('ap-img.js: webp, 800 px széles, legfeljebb 60 KB, magyar alt szöveg (nincs kettőspont)', not bad and sizes, '; '.join(bad[:4]))
+    check('ap-img.js: mind a 30 kép különböző', len({r[3] for r in rows}) == 30)
+
+
+def func_ap_img(browser, bname, kind, path):
+    print(f'\n[{bname}] Anyagpiac, {kind}: fényképek')
+    for w, hgt in ((1440, 900), (390, 844)):
+        tag = f'fényképek {kind} {w}px'
+        pg = Page(browser, url_of(path), w, hgt)
+        p = pg.p
+        p.check('#f-elkelt')
+        p.wait_for_timeout(150)
+        for i in range(p.locator('#results img').count()):
+            p.locator('#results img').nth(i).scroll_into_view_if_needed()
+        p.wait_for_timeout(200)
+        imgs = p.evaluate(AP_IMG_JS)
+        cards = p.evaluate("""() => [...document.querySelectorAll('#results article')].map(a => ({
+            id: a.querySelector('[data-open]').getAttribute('data-open'), img: a.querySelectorAll('img').length, ico: a.querySelectorAll('.ad-ico').length }))""")
+        check(f'{tag}: a lista mind a 30 mintahirdetésén fénykép van, ikon nélkül',
+              len(cards) == 30 and all(c['img'] == 1 and c['ico'] == 0 for c in cards if re.fullmatch(r'h\d\d', c['id'])) and len(imgs) == 30, f'{len(imgs)} kép')
+        check(f'{tag}: egyik kép sem törött', imgs and all(i['ok'] and i['nw'] == 800 for i in imgs), [i['id'] for i in imgs if not i['ok']][:5])
+        check(f'{tag}: minden kép data URI (webp), alt szöveggel', all(i['src'].startswith('data:image/webp;base64,') and len(i['alt']) >= 25 for i in imgs))
+        bad = [(i['id'], i['w'], i['cw'], i['h']) for i in imgs if not (abs(i['w'] - (i['cw'] - 2)) <= 2 and i['h'] and abs(i['w'] / i['h'] - 1.6) < 0.03)]
+        check(f'{tag}: a kártyaképek kitöltik a kártya szélességét, 16:10', imgs and not bad, bad[:3])
+        # részletlap: nagyobb kép, felirattal
+        pg.go('#/hirdetes/h05')
+        p.wait_for_timeout(150)
+        d = p.evaluate(AP_IMG_JS)
+        card_w = imgs[0]['w'] if imgs else 0
+        check(f'{tag}: a részletlapon egy nagy fénykép, ikon nélkül', len(d) == 1 and d[0]['fig'] == 1 and d[0]['ok'] and d[0]['w'] >= min(card_w, 340) and
+              p.locator('.d-hero .ad-ico').count() == 0, d)
+        if w == 1440:
+            check(f'{tag}: a részletlap képe nagyobb, mint a kártyáé', d and d[0]['w'] > card_w * 1.3, (d[0]['w'] if d else 0, card_w))
+        alt = p.get_attribute('.d-photo img', 'alt') or ''
+        check(f'{tag}: a részletlap alt szövege leírja az anyagot', 'profil' in alt, alt)
+        check(f'{tag}: a képfelirat látszik, kettőspont nélkül', p.locator('.d-photo figcaption').inner_text() == 'Szemléltető fotó a mintahirdetéshez')
+        # saját hirdetéseim: a hét saját mintahirdetésen is fénykép
+        pg.go('#/sajat')
+        p.wait_for_timeout(150)
+        own = p.evaluate("""() => [...document.querySelectorAll('#view article')].map(a => a.querySelectorAll('.ad-photo img').length)""")
+        check(f'{tag}: a saját hirdetéseken is fénykép (7)', len(own) == 7 and all(n == 1 for n in own), own)
+        pg.go('#/hirdetesek')
+        p.wait_for_timeout(100)
+        check(f'{tag}: konzolhiba 0', not pg.errors, '; '.join(pg.errors[:2]))
+        check(f'{tag}: külső kérés nincs', not pg.external, '; '.join(pg.external[:2]))
+        check(f'{tag}: vízszintes túlcsordulás nincs', p.evaluate('document.documentElement.scrollWidth - innerWidth') <= 0)
+        pg.close()
+    # csak az azonosító és a kategória együttes egyezésére jár kép
+    pg = Page(browser, url_of(path), 1440)
+    p = pg.p
+    r = p.evaluate("""() => [!!APM.photo({id: 'h01', kat: 'burkolat'}), !!APM.photo({id: 'h01', kat: 'lap'}), !!APM.photo({id: 's1x', kat: 'burkolat'}),
+        !!APM.photo({id: 'toString', kat: 'burkolat'}), !!APM.photo(null)]""")
+    check('fénykép csak egyező azonosító és kategória esetén', r == [True, False, False, False, False], r)
+    pg.go('#/szerkesztes/h01')
+    p.select_option('#i-kat', 'lap')
+    p.click('#hform button[type=submit]')
+    p.wait_for_timeout(250)
+    check('átkategorizált mintahirdetés: kép helyett a kategória ikonja', p.locator('.d-photo').count() == 0 and p.locator('.d-hero .ad-ico').count() == 1)
+    pg.go('#/uj')
+    p.fill('#i-cim', 'Teszt burkolólap fénykép nélkül')
+    p.select_option('#i-kat', 'burkolat')
+    p.fill('#i-menny', '5')
+    p.select_option('#i-egyseg', 'm²')
+    p.fill('#i-ar', '1000')
+    p.select_option('#i-telephely', 'tp-budaors')
+    p.click('#hform button[type=submit]')
+    p.wait_for_timeout(250)
+    check('új saját hirdetés: a kategória ikonja, fénykép nincs', p.locator('.d-photo').count() == 0 and p.locator('.d-hero .ad-ico').count() == 1)
+    pg.go('#/sajat')
+    p.wait_for_timeout(150)
+    n = p.evaluate("""() => [...document.querySelectorAll('#view article')].filter(a => /Teszt burkolólap|^Mázas gres/.test(a.querySelector('.item-title').innerText))
+        .map(a => [a.querySelectorAll('img').length, a.querySelectorAll('.ad-ico').length])""")
+    check('saját lista: az új és az átkategorizált hirdetés ikont kap', sorted(n) == [[0, 1], [0, 1]], n)
+    check('fényképek: konzolhiba 0 (szerkesztés után)', not pg.errors, '; '.join(pg.errors[:2]))
+    pg.close()
 
 
 def review_fixes(browser, bname, mod, kind, path):
@@ -1423,6 +1570,7 @@ def main():
         got = title_brand(os.path.join(SRC, mod, 'index.html'), MODS_TITLE[mod])
         check(f'{mod}: a forrás és az artifact ugyanarra a márkára készült ({BRAND})', got == BRAND == title_brand(os.path.join(ROOT, 'artifact', mod + '.html'), MODS_TITLE[mod]), got)
     source_rules()
+    ap_img_source()
     with sync_playwright() as pw:
         for bname in ('chromium', 'webkit'):
             browser = getattr(pw, bname).launch()
@@ -1432,6 +1580,7 @@ def main():
             for kind, path in targets('anyagpiac'):
                 func_ap(browser, bname, kind, path)
                 func_ap2(browser, bname, kind, path)
+                func_ap_img(browser, bname, kind, path)
             for mod in MODS:
                 for kind, path in targets(mod):
                     review_fixes(browser, bname, mod, kind, path)

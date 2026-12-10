@@ -38,9 +38,15 @@
   M.katIcon = function (k) {
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ((M.KATN[k] || M.KAT[0])[2]) + '</svg>';
   };
+  /* fénykép a harminc mintahirdetéshez (ap-img.js): csak ha az azonosító és a kategória is egyezik,
+     így a saját és az átkategorizált hirdetés a kategória ikonját kapja */
+  M.photo = function (h) {
+    var p = h && window.APIMG && Object.prototype.hasOwnProperty.call(window.APIMG, h.id) ? window.APIMG[h.id] : null;
+    return p && p[0] === h.kat ? { id: h.id, alt: p[1], src: p[2] } : null;
+  };
   /* a tulajdonság neve mindenhol ugyanaz (űrlap, részletlap, szűrő, CSV-oszlop) */
   M.ATTR = { meret: 'Méret', szin: 'Szín', tetel: 'Gyártási tétel', felulet: 'Felület', tipus: 'Típus', vastagsag: 'Vastagság',
-    tomeg: 'Zsák tömege', lejarat: 'Lejárati idő', anyag: 'Anyag', atmero: 'Átmérő', keresztmetszet: 'Keresztmetszet', hossz: 'Szálhossz', nyitas: 'Nyitásirány' };
+    tomeg: 'Zsák tömege', lejarat: 'Felhasználható', anyag: 'Anyag', atmero: 'Átmérő', keresztmetszet: 'Keresztmetszet', hossz: 'Szálhossz', nyitas: 'Nyitásirány' };
   M.attrsOf = function (kat) {
     return ((M.KATN[kat] || [])[3] || []).map(function (a) {
       var o = a[1];
@@ -51,7 +57,7 @@
   M.attrText = function (def, v) {
     if (v == null || v === '') return '';
     if (def.type === 'num') return A.fmtNum(v) + ' ' + def.unit;
-    if (def.type === 'date') return A.fmtDate(v);
+    if (def.type === 'date') return A.fmtDateIg(v);
     return String(v);
   };
 
@@ -79,7 +85,7 @@
 
   /* ---- telephelyek (a saját cégé) */
   var SITES = [
-    ['tp-kozpont', 'Központi raktár', 'raktar', 'Budapest', 'XIII. kerület', 'Hétköznap 7 és 15 óra között', 'Raktárvezető', '+36 1 000 0210', 'Targonca van, a rakodás a hátsó kapunál.'],
+    ['tp-kozpont', 'Központi raktár', 'raktar', 'Budapest', 'XIII. kerület', 'Hétköznap 7 és 15 óra között', 'Raktárvezető', '+36 1 000 0210', 'Targonca van, a rakodás a hátsó kapunál történik.'],
     ['tp-budaors', 'Budaörsi telephely', 'telephely', 'Pest', 'Budaörs', 'Hétfőtől szombatig 6 és 14 óra között', 'Művezető', '+36 1 000 0211', 'Kamionnal is megközelíthető, a burkolólapok fedett helyen állnak.'],
     ['tp-horizont', 'Horizont Irodaház, építkezés', 'epitkezes', 'Budapest', 'III. kerület', 'Előzetes egyeztetéssel, hétköznap 8 és 16 óra között', 'Építésvezető', '+36 1 000 0212', 'Az átvételhez védősisak és láthatósági mellény kell.'],
     ['tp-godollo', 'Gödöllői lakópark, építkezés', 'epitkezes', 'Pest', 'Gödöllő', 'Hétköznap 7 és 17 óra között', 'Építésvezető', '+36 1 000 0213', 'A depó a felvonulási terület végén van.']
@@ -95,7 +101,7 @@
     ['pa1', 'Minta Lakásépítő Kft.', 'Művezető', 'Pest', 'minta.lakasepito', 410, 'ar elso', 'Rendszeresen átveszik a maradék burkolólapot, mindig pontosan fizetnek.'],
     ['pa2', 'Minta Szerkezetépítő Kft.', 'Építésvezető', 'Győr-Moson-Sopron', 'minta.szerkezetepito', 260, 'ar elso', 'Betonacélt és zsaluzatot visznek, saját szállítással.'],
     ['pa3', 'Példa Gépész Bt.', 'Ügyvezető', 'Borsod-Abaúj-Zemplén', 'pelda.gepesz', 120, 'ar', 'Gépészeti maradékokra érdemes először nekik szólni.'],
-    ['pa4', 'Minta Asztalos Bt.', 'Ügyvezető', 'Pest', 'minta.asztalos', 540, 'elso', 'A lapanyag-maradékot zsalunak és sablonnak használják.'],
+    ['pa4', 'Minta Asztalos Bt.', 'Ügyvezető', 'Pest', 'minta.asztalos', 540, 'elso', 'A lapanyagból maradt darabokat zsalunak és sablonnak használják.'],
     ['pa5', 'Példa Térburkoló Kft.', 'Projektvezető', 'Budapest', 'pelda.terburkolo', 75, 'ar', 'Raklapot és szegélykövet visznek, hétvégén is átveszik.']
   ];
   M.seedPartners = function () {
@@ -117,7 +123,7 @@
       { attr: { tipus: 'normál', vastagsag: 12.5, meret: '120×200 cm' } }],
     ['Impregnált gipszkartonlap', 'szarazepites', '12,5 mm, vegyes hosszúságú darabok', 12, 'tábla', 'maradek', 'ingyen', 0, 'Budapest', 'IV. kerület', 's', 10, 3, 2,
       { attr: { tipus: 'impregnált', vastagsag: 12.5 } }],
-    ['CW és UW profil', 'szarazepites', '50 mm, 3 m-es szálak', 60, 'db', 'bontott', 'egyseg', 650, 'Fejér', 'Székesfehérvár', 's', 40, 8, 3,
+    ['CW- és UW-profil', 'szarazepites', '50 mm, 3 m-es szálak', 60, 'db', 'bontott', 'egyseg', 650, 'Fejér', 'Székesfehérvár', 's', 40, 8, 3,
       { attr: { tipus: 'profil', meret: '50 mm, 3 m' } }],
     ['OSB-lap', 'lap', '18 mm, 125×250 cm, nútféderes', 22, 'tábla', 'bontatlan', 'egyseg', 8900, 'Győr-Moson-Sopron', 'Győr', 'ssz', 35, 4, 4,
       { partnerNekem: 8200, attr: { vastagsag: 18, meret: '125×250 cm' } }],
@@ -135,7 +141,7 @@
       { attr: { anyag: 'kőzetgyapot', vastagsag: 10 } }],
     ['XPS lábazati hőszigetelő lap', 'szigeteles', '8 cm vastag, maradék lapok', 20, 'm²', 'maradek', 'ingyen', 0, 'Csongrád-Csanád', 'Szeged', 's', 12, 4, 2,
       { attr: { anyag: 'XPS', vastagsag: 8 } }],
-    ['PP lefolyócső és idomok', 'gepeszet', '110 és 50 mm, vegyesen', 1, 'tétel', 'maradek', 'egyben', 15000, 'Budapest', 'III. kerület', 's', 21, 20, -1,
+    ['PP-lefolyócső és idomok', 'gepeszet', '110 és 50 mm, vegyesen', 1, 'tétel', 'maradek', 'egyben', 15000, 'Budapest', 'III. kerület', 's', 21, 20, -1,
       { site: 'tp-horizont', attr: { atmero: 110, anyag: 'PP' } }],
     ['Ötrétegű csővezeték', 'gepeszet', '16 mm, 200 m-es tekercs', 200, 'm', 'bontatlan', 'egyseg', 390, 'Borsod-Abaúj-Zemplén', 'Miskolc', 'ssz', 50, 7, 7,
       { partnerNekem: 350, attr: { atmero: 16, anyag: 'ötrétegű' } }],
@@ -147,13 +153,13 @@
       { attr: { tipus: 'kábelcsatorna' } }],
     ['Betonacél, 12 mm', 'betonacel', '6 m-es szálak, kötegelve', 1.2, 't', 'bontatlan', 'egyben', 310000, 'Fejér', 'Dunaújváros', 'sz', 20, 6, 4,
       { attr: { atmero: 12, hossz: 6 } }],
-    ['Hegesztett betonacél háló', 'betonacel', '150×150×6 mm, 2,15×5 m-es táblák', 25, 'tábla', 'bontatlan', 'egyseg', 7800, 'Pest', 'Gödöllő', 'ssz', 40, 15, -1,
+    ['Hegesztett betonacélháló', 'betonacel', '150×150×6 mm, 2,15×5 m-es táblák', 25, 'tábla', 'bontatlan', 'egyseg', 7800, 'Pest', 'Gödöllő', 'ssz', 40, 15, -1,
       { site: 'tp-godollo', partnerAr: 7000, elsobbseg: 3, attr: { atmero: 6, meret: '2,15×5 m' } }],
     ['Keretes zsaluzóelem', 'zsaluzat', '240×90 cm, tisztítva', 30, 'db', 'hasznalt', 'megegyezes', 0, 'Győr-Moson-Sopron', 'Győr', 'ssz', 60, 15, 4,
       { attr: { tipus: 'keretes', meret: '240×90 cm' } }],
     ['Háromrétegű zsaluzótábla', 'zsaluzat', '50×200 cm, 27 mm', 40, 'db', 'hasznalt', 'egyben', 60000, 'Zala', 'Zalaegerszeg', 's', 25, 18, 5,
       { sold: true, attr: { tipus: 'háromrétegű tábla', meret: '50×200 cm' } }],
-    ['EUR raklap', 'raklap', '120×80 cm, jó állapotú', 50, 'db', 'hasznalt', 'egyseg', 1500, 'Pest', 'Budaörs', 's', 30, 30, -1,
+    ['EUR-raklap', 'raklap', '120×80 cm, jó állapotú', 50, 'db', 'hasznalt', 'egyseg', 1500, 'Pest', 'Budaörs', 's', 30, 30, -1,
       { site: 'tp-budaors', partnerAr: 1200, attr: { tipus: 'EUR', meret: '120×80 cm' } }],
     ['Egyutas raklap, vegyes méret', 'raklap', 'Burkolólap és szigetelés szállításából maradt', 25, 'db', 'hasznalt', 'ingyen', 0, 'Budapest', 'XXI. kerület', 's', 14, 1, 2,
       { attr: { tipus: 'egyutas' } }],
@@ -214,7 +220,7 @@
     q = +q || 0;
     if (h.armod === 'ingyen') return { unit: 0, sub: 0, note: '' };
     if (h.armod === 'megegyezes') return { unit: null, sub: null, note: 'Ár megegyezés szerint' };
-    if (h.armod === 'egyben') return { unit: null, sub: pa || ar, note: pa ? 'Megbízható partner ára, a teljes tétel' : 'A teljes tétel ára', partner: !!pa };
+    if (h.armod === 'egyben') return { unit: null, sub: pa || ar, note: pa ? 'Partnerár a teljes tételre' : 'A teljes tétel ára', partner: !!pa };
     if (h.armod === 'csomag') {
       var db = +h.csomag || 1, pk = pa || ar, full = Math.floor(q / db + 1e-9), rest = Math.round((q - full * db) * 1000) / 1000;
       var sub = full * pk + Math.round(rest / db * pk);
@@ -226,7 +232,7 @@
     (h.lepcso || []).forEach(function (t) { if (+t[0] > 0 && +t[1] > 0 && q >= +t[0] && +t[1] < unit) { unit = +t[1]; tier = t; } });
     if (tier) note = 'Mennyiségi kedvezmény, ' + A.fmtNum(tier[0]) + ' ' + h.egyseg + '-től';
     var isP = false;
-    if (pa && pa < unit) { unit = pa; note = 'Megbízható partner ára'; isP = true; }
+    if (pa && pa < unit) { unit = pa; note = 'Partnerár'; isP = true; }
     return { unit: unit, sub: Math.round(unit * q), note: note, tier: !!tier && !isP, partner: isP };
   };
 
@@ -255,7 +261,7 @@
       if (v == null || v === '' || isNaN(+v)) return { ok: false, fee: null, note: 'Ebbe a megyébe nincs beállított szállítási díj.' };
       fee = +v;
     }
-    if (sub != null && +s.ingyenesFelett > 0 && sub >= +s.ingyenesFelett) return { ok: true, fee: 0, note: 'Ingyenes szállítás, a rendelés eléri a ' + A.fmtFt(s.ingyenesFelett) + ' összeget' };
+    if (sub != null && +s.ingyenesFelett > 0 && sub >= +s.ingyenesFelett) return { ok: true, fee: 0, note: 'Ingyenes szállítás, mert az ügylet értéke legalább ' + A.fmtFt(s.ingyenesFelett) };
     return { ok: true, fee: fee, note: s.mod === 'sav' ? 'Távolságsáv szerint' : megye + ' megyei díj' };
   };
   /* teljes ajánlat egy ügylethez: ár + szállítás */
@@ -294,7 +300,7 @@
     ['d07', 'h20', 'pa2', 10, 'foglalva', 9, 's', -2, 'Saját teherautóval jönnének érte, a pontos napot még nem jelezték.'],
     ['d08', 'h23', 'pa5', 10, 'atadva', 12, 's', null, 'Szombaton vitték el.'],
     ['d09', 'h29', ['Példa Szárazépítő Kft.', 'Művezető', 'pelda.szarazepito'], 40, 'atadva', 8, 's', null, 'Egy irodai válaszfalhoz használják fel.'],
-    ['d10', 'h30', 'pa1', 24, 'atadva', 6, 'Budapest', null, 'A teljes mennyiséget egyben vitték, szállítással.']
+    ['d10', 'h30', 'pa1', 24, 'atadva', 6, 'Budapest', null, 'A teljes mennyiséget egyben, szállítással kapták meg.']
   ];
   M.seedDeals = function (own) {
     var ls = {}; M.seedListings(own).forEach(function (h) { ls[h.id] = h; });
@@ -323,8 +329,8 @@
 
   /* ---- CSV: oszlopok, minta, beolvasás és hibák */
   var ATTR_KEYS = Object.keys(M.ATTR);
-  M.CSV_COLS = ['Megnevezés', 'Kategória', 'Méret, típus', 'Mennyiség', 'Egység', 'Állapot', 'Ár módja', 'Ár (Ft)', 'Kedvezmény ettől', 'Kedvezményes ár (Ft)',
-    'Csomagméret', 'Partnerár (Ft)', 'Telephely', 'Elérhető eddig', 'Átvétel'].concat(ATTR_KEYS.map(function (k) { return M.ATTR[k]; }));
+  M.CSV_COLS = ['Megnevezés', 'Kategória', 'Méret, típus', 'Mennyiség', 'Egység', 'Állapot', 'Ár módja', 'Ár (Ft + áfa)', 'Kedvezmény ettől', 'Kedvezményes ár (Ft + áfa)',
+    'Csomagméret', 'Partnerár (Ft + áfa)', 'Telephely', 'Elérhető eddig', 'Átvétel'].concat(ATTR_KEYS.map(function (k) { return M.ATTR[k]; }));
   M.EXPORT_EXTRA = ['Eladva', 'Foglalva', 'Elérhető', 'Hirdetés állapota', 'Feladva'];
   function atvText(a) { a = a || []; return a.length === 2 ? 'személyesen vagy szállítással' : a[0] === 'szallitas' ? 'szállítással' : 'személyesen'; }
   function num(v) { return v == null || v === '' ? '' : String(v).replace('.', ','); }
@@ -378,7 +384,7 @@
   function ambMsg(col, raw) {
     var v = cleanNum(raw), whole = v.replace('.', ''), dec = String(parseFloat(v)).replace('.', ',');
     return 'kétféleképpen érthető szám ' + (/^[aáeéiíoóöőuúüű]/i.test(col) ? 'az ' : 'a ') + col + ' oszlopban (' + v + '), ez lehet ' + whole + ' vagy ' + dec +
-      '. Írja ezres tagolás nélkül (' + whole + '), a tizedest pedig vesszővel (' + dec + ')';
+      '. Írja ezres tagolás nélkül vagy szóközzel (' + whole + '), a tizedesjegyeket pedig vesszővel válassza el (' + dec + ')';
   }
   function parseNum(v) {
     v = cleanNum(v);
@@ -414,6 +420,7 @@
     M.CSV_COLS.forEach(function (c) { known[key(c)] = c; });
     M.EXPORT_EXTRA.forEach(function (c) { known[key(c)] = '_'; });
     known['leiras'] = 'Méret, típus';
+    known[key('Lejárati idő')] = M.ATTR.lejarat; /* a 2026-12 előtti fájlok oszlopneve */
     head.forEach(function (h, i) {
       if (!h) return;
       if (known[h]) { if (known[h] !== '_' && idx[known[h]] == null) idx[known[h]] = i; }
@@ -448,32 +455,32 @@
       var al = g('Állapot');
       h.allapot = al ? pick(M.ALLAPOT, al) : 'bontatlan';
       if (!h.allapot) msgs.push('ismeretlen állapot (' + al + ')');
-      var am = key(g('Ár módja')), arv = nv('Ár (Ft)');
+      var am = key(g('Ár módja')), arv = nv('Ár (Ft + áfa)');
       h.armod = !am ? (arv ? 'egyseg' : '') : /^egysegar|^egyseg/.test(am) ? 'egyseg' : /^egyben/.test(am) ? 'egyben' : /^csomag/.test(am) ? 'csomag' :
         /^ingyen/.test(am) ? 'ingyen' : /megegyezes|^alku/.test(am) ? 'megegyezes' : null;
-      if (h.armod === '') { if (!bad['Ár (Ft)']) msgs.push('hiányzik az ár módja és az ár'); }
-      else if (!h.armod) msgs.push('ismeretlen ár mód (' + g('Ár módja') + ')');
+      if (h.armod === '') { if (!bad['Ár (Ft + áfa)']) msgs.push('hiányzik az ár módja és az ár'); }
+      else if (!h.armod) msgs.push('ismeretlen ármegadási mód (' + g('Ár módja') + ')');
       if (h.armod && h.armod !== 'ingyen' && h.armod !== 'megegyezes') {
-        if (bad['Ár (Ft)']) arv = null;
+        if (bad['Ár (Ft + áfa)']) arv = null;
         else if (arv == null) msgs.push('hiányzik az ár');
-        else if (isNaN(arv) || arv <= 0) msgs.push('az ár nem pozitív szám (' + g('Ár (Ft)') + ')');
+        else if (isNaN(arv) || arv <= 0) msgs.push('az ár nem pozitív szám (' + g('Ár (Ft + áfa)') + ')');
       }
       h.ar = h.armod === 'ingyen' || h.armod === 'megegyezes' ? 0 : Math.round(arv || 0);
-      var tq = nv('Kedvezmény ettől'), tp = nv('Kedvezményes ár (Ft)');
-      if (bad['Kedvezmény ettől'] || bad['Kedvezményes ár (Ft)']) tq = tp = null;
+      var tq = nv('Kedvezmény ettől'), tp = nv('Kedvezményes ár (Ft + áfa)');
+      if (bad['Kedvezmény ettől'] || bad['Kedvezményes ár (Ft + áfa)']) tq = tp = null;
       else if (tq != null || tp != null) {
         if (h.armod !== 'egyseg') msgs.push('mennyiségi kedvezmény csak egységárnál adható');
-        else if (!(tq > 0) || !(tp > 0)) msgs.push('a mennyiségi kedvezményhez a mennyiség és az ár is kell');
-        else if (tp >= h.ar) msgs.push('a kedvezményes ár legyen kisebb az egységárnál');
+        else if (!(tq > 0) || !(tp > 0)) msgs.push('a mennyiségi kedvezményhez meg kell adni a kedvezmény alsó határát és a kedvezményes árat');
+        else if (tp >= h.ar) msgs.push('a kedvezményes ár legyen alacsonyabb az egységárnál');
         else h.lepcso = [[tq, Math.round(tp)]];
       }
       var cs = nv('Csomagméret');
       if (h.armod === 'csomag' && !bad['Csomagméret']) { if (!(cs > 0)) msgs.push('csomagárnál adja meg a csomagméretet'); else h.csomag = cs; }
-      var pa = nv('Partnerár (Ft)');
-      if (pa != null && !bad['Partnerár (Ft)']) {
+      var pa = nv('Partnerár (Ft + áfa)');
+      if (pa != null && !bad['Partnerár (Ft + áfa)']) {
         if (isNaN(pa) || pa <= 0) msgs.push('a partnerár nem pozitív szám');
         else if (h.armod === 'ingyen' || h.armod === 'megegyezes') msgs.push('ingyenes vagy megegyezéses tételnél nem adható partnerár');
-        else if (h.ar > 0 && pa > h.ar) msgs.push('a partnerár ne legyen több a normál árnál');
+        else if (h.ar > 0 && pa > h.ar) msgs.push('a partnerár ne legyen magasabb a normál árnál');
         else h.partnerAr = Math.round(pa);
       }
       var sv = g('Telephely');
