@@ -4,3 +4,5 @@ artifact/
 custom/
 __pycache__/
 .DS_Store
+# moved-aside old files (never deleted, kept out of git)
+_archive/

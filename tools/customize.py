@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
-"""Make a company's own copy of the eight Konstruo modules.
+"""Make a company's own copy of the ten Konstruo modules.
 
 Changes, in every module:
   - the product/company name "Konstruo" in visible text (CSS class names and storage keys,
-    which are lowercase, are left alone)
-  - the e-mail domain of the sample people (konstruo.hu)
+    which are lowercase, are left alone), and in export file names ("Konstruo_..." -> "<name>_...")
+  - the e-mail domain of the sample people (konstruo.hu, konstruo.com)
   - the accent colour (#4179D2) in the stylesheets, scripts and logos
   - the logo: generated from the name and colour, or the company's own SVG/PNG file
+  - the module bar: every module gets the ten-module bar of the newer modules (the eight older
+    builds ship with an eight-module bar), and the tool formerly called "Projektvezető" is shown
+    as "Projektpult" (bar, the module's own title, heading and <title>; the role keeps its name)
+  - optionally (--demo-links), the module bar of the unpacked web demos points at the given addresses
 
 Output: custom/modules/<module>/ — then build with
   KONSTRUO_SRC=custom/modules KONSTRUO_BRAND="<name>" sh tools/build-all.sh
 
 Usage:
   python3 tools/customize.py --name "Kovács Építő" [--color "#E8590C"] [--domain kovacsepito.hu]
-                             [--logo path/to/logo.svg|png] [--initial K]
+                             [--logo path/to/logo.svg|png] [--initial K] [--demo-links demo-links.json]
 """
 import argparse
 import base64
@@ -28,7 +32,59 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 ACCENT = '4179D2'
-WORD = re.compile(r'(?<![\w$])Konstruo(?![\w$])')
+# a name right after an escaped line break inside a JS string ("...\\nKonstruo Kft.") counts too
+WORD = re.compile(r'(?:(?<=\\[nt])|(?<![\w$]))Konstruo(?![\w$])')
+# export file names such as "Konstruo_Artukor_<cég>.xlsx"
+FILE_WORD = re.compile(r'(?<![\w$])Konstruo_')
+
+# The tool "Projektvezető" is called "Projektpult". Only the tool's name changes: where the word means the
+# role or a person (team lists, sample people, "Projektvezető: ..." labels), it stays. Each rule names the
+# module it belongs to ('*' = every module) and must match at least once, so a changed source is noticed.
+TOOL_NAMES = [
+    ('*', "{ s: 'projektvezeto', n: 'Projektvezető',", "{ s: 'projektvezeto', n: 'Projektpult',"),  # module bar
+    ('projektvezeto', 'Projektvezető - Konstruo', 'Projektpult - Konstruo'),  # <title> and its copy in the page data
+    ('projektvezeto', 'mb-1.5">Projektvezető</h1>', 'mb-1.5">Projektpult</h1>'),  # sign-in heading (prerendered)
+    ('projektvezeto', 'mb-1.5",children:"Projektvezető"', 'mb-1.5",children:"Projektpult"'),  # same heading in the app
+    ('projektvezeto', 'mt-1.5 pl-0.5",children:"Projektvezet\\u0151"', 'mt-1.5 pl-0.5",children:"Projektpult"'),  # under the logo
+    ('fejlesztes', 'name:"Projektvezető",shortName:"Projektvezető (', 'name:"Projektpult",shortName:"Projektpult ('),  # app list
+    ('fejlesztes', 'description:"Projektvezető alkalmazás', 'description:"Projektpult alkalmazás'),
+    ('fejlesztes', 'megjelenjen a projektvezetőben', 'megjelenjen a Projektpultban'),
+]
+
+
+def ascii_name(name):
+    """A file-name-safe form of the name: no accents, underscores for spaces."""
+    import unicodedata
+    s = unicodedata.normalize('NFD', name).encode('ascii', 'ignore').decode()
+    return re.sub(r'[^A-Za-z0-9]+', '_', s).strip('_') or 'Ceg'
+
+
+def upgrade_kit(out):
+    """The eight older modules carry an eight-module bar; the newer ones list all ten. The kit script is
+    the same file in every module (the module is named by the script tag), so the ten-module one is used."""
+    kits = [os.path.join(dp, 'konstruo.js') for dp, _, fns in os.walk(out)
+            if os.path.basename(dp) == 'k' and 'konstruo.js' in fns]
+    ten = next((open(k, encoding='utf-8').read() for k in kits
+                if "{ s: 'anyagpiac'" in open(k, encoding='utf-8').read()), None)
+    if not ten:
+        return 0
+    n = 0
+    for k in kits:
+        if "{ s: 'anyagpiac'" not in open(k, encoding='utf-8').read():
+            open(k, 'w', encoding='utf-8').write(ten)
+            n += 1
+    return n
+
+
+def demo_links(s, links):
+    """Module bar of the unpacked web demos: point every module at its demo address. The artifact build
+    still prefers window.KONSTRUO_LINKS (links.json), which pack_artifact.py checks first."""
+    old = "  function url(i) {\n    return LOCAL ? 'http://' + location.hostname + ':' + (4911 + i) + '/' : "
+    if old not in s:
+        sys.exit('A modulsáv címképzője nem a várt alakú (k/konstruo.js)')
+    s = s.replace(old, '  var DEMO = ' + json.dumps(links, ensure_ascii=False) + ';\n' + old + 'DEMO[M[i].s] || ', 1)
+    # the rest of the expression must bind to the || as a whole
+    return re.sub(r"(DEMO\[M\[i\]\.s\] \|\| )(.*?);\n  \}", r"\1(\2);\n  }", s, count=1, flags=re.S)
 
 
 def js_text(s):
@@ -107,6 +163,7 @@ def main():
     ap.add_argument('--domain', help='e-mail domain a mintaszemélyekhez, pl. kovacsepito.hu')
     ap.add_argument('--logo', help='saját logó (SVG vagy PNG); ha nincs, a névből és a színből készül')
     ap.add_argument('--initial', help='a kis jelben álló betű (alapból a név első betűje)')
+    ap.add_argument('--demo-links', help='JSON fájl (modul → cím): a webes bemutatók modulsávja ezekre mutasson')
     ap.add_argument('--src', default=os.path.join(ROOT, 'modules'))
     ap.add_argument('--out', default=os.path.join(ROOT, 'custom', 'modules'))
     a = ap.parse_args()
@@ -128,7 +185,15 @@ def main():
             sys.exit('A logó SVG vagy PNG legyen')
         own_logo = (ext, open(a.logo, 'rb').read())
 
+    links = None
+    if a.demo_links:
+        links = json.load(open(a.demo_links, encoding='utf-8'))
+        if not isinstance(links, dict) or not all(isinstance(v, str) and v.startswith('https://') for v in links.values()):
+            sys.exit('A --demo-links fájl modul → https-cím párokat tartalmazzon')
+    upgraded = upgrade_kit(a.out)
+    tool_hits = {i: 0 for i in range(len(TOOL_NAMES))}
     name_js, name_html = js_text(a.name), html.escape(a.name)
+    file_name = ascii_name(a.name) + '_'
     recolor = make_recolor(color) if color != '#' + ACCENT else (lambda t: t)
     changed = 0
     for dp, _, fns in os.walk(a.out):
@@ -139,6 +204,15 @@ def main():
                 continue
             s = open(p, encoding='utf-8').read()
             o = s
+            if ext in ('.js', '.html'):
+                mod = os.path.relpath(p, a.out).split(os.sep)[0]
+                for i, (where, old, new) in enumerate(TOOL_NAMES):
+                    if where in ('*', mod) and old in s:
+                        tool_hits[i] += s.count(old)
+                        s = s.replace(old, new)
+                s = FILE_WORD.sub(lambda m: file_name, s)
+                if links and fn == 'konstruo.js' and os.path.basename(dp) == 'k':
+                    s = demo_links(s, links)
             # whole word only: identifiers such as KonstruoDemo must stay intact
             if ext == '.js':
                 s = WORD.sub(lambda m: name_js, s)
@@ -152,6 +226,11 @@ def main():
             if s != o:
                 open(p, 'w', encoding='utf-8').write(s)
                 changed += 1
+
+    missing = [TOOL_NAMES[i][1] for i, n in tool_hits.items()
+               if not n and (TOOL_NAMES[i][0] == '*' or os.path.isdir(os.path.join(a.out, TOOL_NAMES[i][0])))]
+    if missing:
+        sys.exit('A Projektpult-átnevezés egyik mintája nem található: ' + '; '.join(missing))
 
     # logos and the small mark used by the module bar
     for dp, _, fns in os.walk(a.out):
@@ -190,7 +269,8 @@ def main():
                         bad.append(os.path.relpath(os.path.join(dp, fn), a.out))
         if bad:
             sys.exit('Hibás szkript a testreszabás után: ' + ', '.join(bad))
-    print(f'Kész: {a.out} ({changed} fájl módosítva). Név: {a.name}, szín: {color}, jel: {initial}')
+    print(f'Kész: {a.out} ({changed} fájl módosítva, {upgraded} modulsáv tízmodulosra cserélve). '
+          f'Név: {a.name}, szín: {color}, jel: {initial}' + (f', bemutató-címek: {len(links)}' if links else ''))
     print(f'Építés: KONSTRUO_SRC=custom/modules KONSTRUO_BRAND="{a.name}" sh tools/build-all.sh')
 
 

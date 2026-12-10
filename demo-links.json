@@ -1,0 +1,12 @@
+{
+  "jegyzokonyv": "https://mintaceg-jegyzokonyv.vercel.app/",
+  "szabvanytar": "https://mintaceg-szabvanytar.vercel.app/",
+  "szabvany-utkozes": "https://mintaceg-szabvany-utkozes.vercel.app/",
+  "artukor": "https://mintaceg-artukor.vercel.app/",
+  "fejlesztes": "https://mintaceg-fejlesztes.vercel.app/",
+  "csapat": "https://mintaceg-csapat.vercel.app/",
+  "projektvezeto": "https://mintaceg-projektpult.vercel.app/",
+  "mernok": "https://mintaceg-mernok.vercel.app/",
+  "alvallalkozok": "https://mintaceg-alvallalkozok.vercel.app/",
+  "anyagpiac": "https://mintaceg-anyagpiac.vercel.app/"
+}

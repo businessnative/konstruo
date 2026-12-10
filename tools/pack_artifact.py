@@ -8,6 +8,10 @@ same-origin script files. Turbopack registers a chunk under the path it reads fr
 inlined with its own path as a string literal, all chunks are registered before the
 runtime boots, and the loader never needs to fetch a file.
 
+A module without a `_next/` folder is a plain static app (index.html + local CSS/JS/fonts, e.g.
+Alvállalkozók, Anyagpiac): its local stylesheets and scripts are inlined in document order, fonts and
+images become data: URIs, and the same links/shim block is added before the first script.
+
 Usage: python3 tools/pack_artifact.py <module_dir> <out.html> [--title "..."]
 """
 import base64
@@ -53,11 +57,119 @@ def esc_script(js):
     return re.sub(r'</(script)', r'<\\/\1', js, flags=re.I)
 
 
+SLUGS8 = ('jegyzokonyv', 'szabvanytar', 'szabvany-utkozes', 'artukor', 'fejlesztes', 'csapat', 'projektvezeto', 'mernok')
+
+
+def load_links(root):
+    """Module-bar targets: links.json (published artifacts) or, with KONSTRUO_LINKS_FILE=relative,
+    the sibling files. The relative list follows the module list in the module's own kit script,
+    so the eight Next modules keep exactly their eight entries and the newer ones get all ten."""
+    links_path = os.environ.get('KONSTRUO_LINKS_FILE') or os.path.join(HERE, '..', 'links.json')
+    if links_path == 'relative':
+        # a folder of plain files: the module bar points at the sibling files
+        slugs = SLUGS8
+        kit_js = os.path.join(root, 'k', 'konstruo.js')
+        if os.path.exists(kit_js):
+            found = re.findall(r"\{ s: '([a-z-]+)', n: '", open(kit_js, encoding='utf-8').read())
+            if found:
+                slugs = tuple(found)
+        return {s: s + '.html' for s in slugs}
+    return json.load(open(links_path, encoding='utf-8')) if os.path.exists(links_path) else {}
+
+
+def shim_block(root, links):
+    """Links between the published modules + embedded sample recordings, then the shim."""
+    audio_dir = os.path.join(root, 'k', 'audio')
+    audio = {}
+    if os.path.isdir(audio_dir):
+        for fn in sorted(os.listdir(audio_dir)):
+            mm = re.match(r'minta-(\d+)\.m4a$', fn)
+            if mm:
+                audio[mm.group(1)] = data_uri(os.path.join(audio_dir, fn))
+    cfg = f'window.KONSTRUO_LINKS={json.dumps(links)};window.__KONSTRUO_AUDIO={json.dumps(audio)};'
+    return ['<script>' + cfg.replace('<', '\\u003c') + '</script>',
+            '<script>' + esc_script(open(os.path.join(HERE, 'artifact-shim.js'), encoding='utf-8').read()) + '</script>']
+
+
+def pack_static(root, out, title_arg):
+    """A plain static module: index.html with relative <link rel="stylesheet"> and <script src> files."""
+    html = open(os.path.join(root, 'index.html'), encoding='utf-8').read()
+    inlined = set()
+
+    def local(ref, base):
+        if re.match(r'^(?:[a-z][a-z0-9+.-]*:|//)', ref, re.I):
+            sys.exit(f'external reference not allowed in an artifact: {ref}')
+        path = os.path.normpath(os.path.join(base, ref.split('?')[0].split('#')[0].lstrip('/')))
+        if not os.path.isfile(path):
+            sys.exit(f'missing file: {path}')
+        return path
+
+    def css_inline(path):
+        css = open(path, encoding='utf-8').read()
+        base = os.path.dirname(path)
+
+        def url(m):
+            u = m.group(1).strip('\'"')
+            if u.startswith('data:'):
+                return m.group(0)
+            inlined.add(u)
+            return f'url({data_uri(local(u, base))})'
+        return re.sub(r'url\(([^)]+)\)', url, css)
+
+    html = re.sub(r'<link rel="stylesheet" href="([^"]+)"[^>]*>',
+                  lambda m: '<style>' + css_inline(local(m.group(1), root)) + '</style>', html)
+    html = re.sub(r'<link rel="(?:icon|preload|manifest)"[^>]*>', '', html)
+
+    def script(m):
+        attrs, src = m.group(1) + m.group(3), m.group(2)
+        path = local(src, root)
+        js = open(path, encoding='utf-8').read()
+        name = os.path.splitext(os.path.basename(path))[0]
+        if os.path.basename(os.path.dirname(path)) == 'k' and name in KIT_PATCH:
+            for old, new in KIT_PATCH[name]:
+                if old not in js:
+                    print(f'  ! kit/{name}.js: pattern not found: {old[:60]}')
+                js = js.replace(old, new)
+        # an inline script runs where it stands: defer/async have no meaning there
+        attrs = re.sub(r'\s(?:defer|async)(?:="[^"]*")?', '', attrs)
+        return f'<script{attrs}>{esc_script(js)}</script>'
+    html = re.sub(r'<script([^>]*?)\ssrc="([^"]+)"([^>]*)></script>', script, html)
+
+    def img(m):
+        u = m.group(2)
+        if u.startswith('data:'):
+            return m.group(0)
+        inlined.add(u)
+        return m.group(1) + data_uri(local(u, root)) + m.group(3)
+    html = re.sub(r'(<img\b[^>]*?\ssrc=")([^"]+)(")', img, html)
+
+    if title_arg:
+        html = re.sub(r'<title>.*?</title>', f'<title>{title_arg}</title>', html, count=1, flags=re.S)
+    if not re.search(r'<meta charset=', html, re.I):
+        html = html.replace('<head>', '<head>\n<meta charset="utf-8">', 1)
+    # the shim must run before the module's own scripts: it wraps URL.createObjectURL and <a>.click
+    block = '\n'.join(shim_block(root, load_links(root)))
+    i = html.find('<script')
+    html = html[:i] + block + '\n' + html[i:] if i > -1 else html.replace('</head>', block + '\n</head>', 1)
+    # nothing in the markup may still point at a file next to index.html
+    markup = re.sub(r'<script\b[^>]*>.*?</script>|<style>.*?</style>', '', html, flags=re.S)
+    left = re.findall(r'\s(?:src|href)="((?!data:|#|blob:|https?:)[^"]+)"', markup)
+    if left:
+        sys.exit(f'local reference left in the HTML: {left[:3]}')
+
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    with open(out, 'w', encoding='utf-8') as f:
+        f.write(html)
+    print(f'{out}: {os.path.getsize(out)/1e6:.2f} MB, static module, {len(inlined)} assets inlined')
+
+
 def main():
     if len(sys.argv) < 3:
         print(__doc__)
         sys.exit(1)
     root, out = sys.argv[1], sys.argv[2]
+    if not os.path.isdir(os.path.join(root, '_next')):
+        return pack_static(root, out, sys.argv[sys.argv.index('--title') + 1] if '--title' in sys.argv else None)
     html = open(os.path.join(root, 'index.html'), encoding='utf-8').read()
 
     # ---- static assets referenced by absolute path -> data: URIs
@@ -188,23 +300,7 @@ def main():
     parts.append(f'<script>{boot}</script>')
     parts.append(body)
     # links between the published modules + embedded sample recordings, then the shim
-    links_path = os.environ.get('KONSTRUO_LINKS_FILE') or os.path.join(HERE, '..', 'links.json')
-    if links_path == 'relative':
-        # a folder of plain files: the module bar points at the sibling files
-        links = {s: s + '.html' for s in ('jegyzokonyv', 'szabvanytar', 'szabvany-utkozes', 'artukor',
-                                          'fejlesztes', 'csapat', 'projektvezeto', 'mernok')}
-    else:
-        links = json.load(open(links_path, encoding='utf-8')) if os.path.exists(links_path) else {}
-    audio_dir = os.path.join(root, 'k', 'audio')
-    audio = {}
-    if os.path.isdir(audio_dir):
-        for fn in sorted(os.listdir(audio_dir)):
-            mm = re.match(r'minta-(\d+)\.m4a$', fn)
-            if mm:
-                audio[mm.group(1)] = data_uri(os.path.join(audio_dir, fn))
-    cfg = f'window.KONSTRUO_LINKS={json.dumps(links)};window.__KONSTRUO_AUDIO={json.dumps(audio)};'
-    parts.append('<script>' + cfg.replace('<', '\\u003c') + '</script>')
-    parts.append('<script>' + esc_script(open(os.path.join(HERE, 'artifact-shim.js'), encoding='utf-8').read()) + '</script>')
+    parts.extend(shim_block(root, load_links(root)))
     if 'demo' in kit:
         parts.append(f'<script{kit["demo"][1]}>{esc_script(inline_assets(kit["demo"][0]))}</script>')
     for js in chunks:

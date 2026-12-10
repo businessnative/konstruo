@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Konstruo Anyagpiac</title>
+<meta name="description" content="Kivitelezők felesleges építőanyagainak piactere telephelyekkel, készlettel, foglalással és ügyletekkel, mintaadatokkal.">
+<link rel="stylesheet" href="k/base.css">
+<link rel="stylesheet" href="k/konstruo.css">
+<link rel="stylesheet" href="ap.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side" aria-label="Anyagpiac menü">
+    <div class="side-head">
+      <div class="w-9 h-9 font-bold" aria-hidden="true">K</div>
+      <div class="side-title"><b>Anyagpiac</b><span>Felesleges építőanyagok</span></div>
+      <button type="button" class="side-close" data-side-close aria-label="Menü bezárása"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <nav aria-label="Nézetek">
+      <div class="side-label" aria-hidden="true">Piactér</div>
+      <button type="button" class="nav-btn" data-go="hirdetesek"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16l-1.2-4.2A1 1 0 0 0 17.8 4H6.2a1 1 0 0 0-1 .8Z"/><path d="M5 9v11h14V9M9.5 20v-6h5v6"/></svg><span>Hirdetések</span><span class="cnt" data-cnt="all"></span></button>
+      <button type="button" class="nav-btn" data-go="ingyen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v7h14v-7M12 8v12M12 8S10.5 3.5 8 4.5 9 8 12 8Zm0 0s1.5-4.5 4-3.5S15 8 12 8Z"/></svg><span>Ingyen elvihető</span><span class="cnt" data-cnt="free"></span></button>
+      <div class="side-label" aria-hidden="true">Saját cég</div>
+      <button type="button" class="nav-btn" data-go="sajat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9Z"/><circle cx="8" cy="8" r="1.5"/></svg><span>Saját hirdetéseim</span><span class="cnt" data-cnt="own"></span></button>
+      <button type="button" class="nav-btn" data-go="erdeklodesek"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>Érdeklődések</span><span class="cnt" data-cnt="erd"></span></button>
+      <button type="button" class="nav-btn" data-go="telephelyek"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Telephelyek</span><span class="cnt" data-cnt="site"></span></button>
+      <button type="button" class="nav-btn" data-go="partnerek"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/></svg><span>Partnerek</span><span class="cnt" data-cnt="partner"></span></button>
+      <button type="button" class="nav-btn" data-go="attekintes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Áttekintés</span></button>
+      <button type="button" class="nav-btn" data-go="beallitasok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg><span>Beállítások</span></button>
+      <button type="button" class="nav-btn" data-go="uj"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Új hirdetés</span></button>
+    </nav>
+    <div class="side-foot">Bemutató mintahirdetésekkel. Amit módosít, csak ebben a böngészőben marad meg.</div>
+  </aside>
+  <div class="scrim" data-side-close></div>
+  <main class="main" id="main">
+    <header class="top">
+      <div class="top-l">
+        <button type="button" class="menu-btn" aria-label="Menü" aria-controls="side" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <div style="min-width:0"><h1 id="title">Hirdetések</h1><p class="sub" id="subtitle"></p></div>
+      </div>
+      <div class="top-r" id="actions"></div>
+    </header>
+    <div class="view" id="view"></div>
+  </main>
+</div>
+<script src="k/base.js"></script>
+<script src="ap-model.js"></script>
+<script src="app.js"></script>
+<script defer src="k/konstruo.js" data-module="anyagpiac"></script>
+</body>
+</html>

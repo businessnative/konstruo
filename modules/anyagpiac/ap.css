@@ -1,0 +1,184 @@
+/* Anyagpiac saját elemei. A közös base.css és konstruo.css tokenjeire épül, új színt nem vezet be. */
+
+[hidden]{display:none!important}
+.form-sec{font:600 12px/1.2 var(--a-font)!important;letter-spacing:.07em;text-transform:uppercase;color:var(--a-blue-t)!important;padding-top:6px;border-top:1px solid var(--a-line);margin-top:4px}
+.form-sec:first-child{border-top:0;padding-top:0;margin-top:0}
+.filters .filters-attr{grid-column:1/-1}
+
+/* ---- hirdetéskártya */
+.ad-top{display:flex;gap:14px;align-items:flex-start}
+.ad-ico{width:48px;height:48px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;
+  background:rgba(65,121,210,.14);color:var(--a-blue-t);box-shadow:inset 0 0 0 1px rgba(65,121,210,.25)}
+.ad-ico svg{width:26px;height:26px}
+.ad-ico.lg{width:72px;height:72px;border-radius:14px}
+.ad-ico.lg svg{width:38px;height:38px}
+.ad-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}
+.ad-price b{font:700 18px/1.2 var(--a-font);color:#fff;letter-spacing:-.01em}
+.ad-price .per{font-size:13px;color:var(--a-mute)}
+.ad-price small{flex-basis:100%;font-size:12.5px;color:var(--a-mute)}
+.ad-price .free{color:#7FD1AE}
+.ad-price .deal{font-size:16px}
+.ad-extra{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--a-mute)}
+.ad-extra .pa{color:#7FD1AE}
+.own-acts{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid var(--a-line)}
+.filters .f-check{grid-column:1/-1;margin-top:-4px}
+.filters-attr{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;align-items:end}
+.filters-attr:empty{display:none}
+.item .item-title .title-link{all:unset;cursor:pointer;color:#fff;font:700 14px/20px var(--a-font)}
+.item .item-title .title-link:hover{color:var(--a-blue-t)}
+.item .item-title .title-link:focus-visible,.link-btn:focus-visible{outline:2px solid var(--k-blue-l,#6A9AE6);outline-offset:2px;border-radius:2px}
+.link-btn{all:unset;cursor:pointer;color:var(--a-blue-t);font-weight:500}
+.link-btn:hover{color:#fff;text-decoration:underline}
+.d-hero{display:flex;gap:18px;align-items:center;min-width:0}
+.d-sub{font-size:14px;color:var(--a-mute);margin-top:4px}
+
+/* ---- készlet: teljes, eladva, foglalva, szabad */
+.stock{display:flex;height:8px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.06)}
+.stock i{display:block;height:100%}
+.stock .s-sold{background:var(--a-rust)}
+.stock .s-res{background:var(--a-warn)}
+.stock .s-free{background:var(--a-ok)}
+.stock-legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--a-mute);margin-top:8px}
+.stock-legend span{display:inline-flex;align-items:center;gap:6px}
+.stock-legend i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.stock-legend b{color:var(--a-text2);font-weight:500}
+.stock-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+.stock-nums div{min-width:0}
+.stock-nums dt{font-size:12px;color:var(--a-mute)}
+.stock-nums dd{margin:3px 0 0;font:600 16px/1.3 var(--a-font);color:#fff;font-variant-numeric:tabular-nums}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+
+/* ---- ügyletek */
+.steps{display:flex;gap:0;margin:0;padding:0;list-style:none;counter-reset:st}
+.steps li{flex:1;min-width:0;position:relative;padding-top:30px;font-size:12.5px;color:var(--a-mute);text-align:center}
+.steps li::before{counter-increment:st;content:counter(st);position:absolute;top:0;left:50%;transform:translateX(-50%);width:24px;height:24px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font:600 12px/1 var(--a-font);background:var(--a-card2);border:1px solid var(--a-line2);color:var(--a-mute);z-index:1}
+.steps li+li::after{content:"";position:absolute;top:12px;right:50%;width:100%;height:2px;background:var(--a-line)}
+.steps li.done::before{content:"✓";background:rgba(79,181,138,.18);border-color:rgba(79,181,138,.55);color:#7FD1AE}
+.steps li.done+li::after,.steps li.cur::after{background:rgba(79,181,138,.55)}
+.steps li.cur::before{background:var(--a-blue);border-color:transparent;color:#fff}
+.steps li.cur{color:#fff;font-weight:600}
+.steps.off li{opacity:.45}
+.deal-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:14px 18px}
+.deal-row+.deal-row{border-top:1px solid var(--a-line)}
+.deal-row .t1{color:#fff;font-weight:600;font-size:14px}
+.deal-row .t2{font-size:12.5px;color:var(--a-mute);margin-top:2px}
+.deal-row .amt{text-align:right;font-variant-numeric:tabular-nums;color:var(--a-text2);font-size:14px}
+.deal-row .amt small{display:block;font-size:12px;color:var(--a-mute)}
+.deal-list{padding:0;overflow:hidden}
+.deal-list .deal-row{position:relative}
+.deal-row .stretch{all:unset;cursor:pointer;color:#fff;font-weight:600;font-size:14px}
+.deal-row .stretch::after{content:"";position:absolute;inset:0}
+.deal-row .stretch:focus-visible::after{outline:2px solid var(--k-blue-l,#6A9AE6);outline-offset:-2px;border-radius:10px}
+.deal-row:hover{background:rgba(255,255,255,.02)}
+.sum{display:grid;gap:8px;padding:14px 16px;border-radius:10px;background:rgba(65,121,210,.07);border:1px solid rgba(65,121,210,.22);font-size:14px}
+.sum div{display:flex;justify-content:space-between;gap:12px}
+.sum span{color:var(--a-mute)}
+.sum b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.sum .tot{padding-top:8px;border-top:1px solid var(--a-line)}
+.sum .tot b{font-size:17px}
+.sum p{font-size:12.5px;color:var(--a-mute)}
+.notice{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:10px;border:1px solid rgba(217,169,74,.35);background:rgba(217,169,74,.08);font-size:13.5px;color:var(--a-text2)}
+.notice svg{width:18px;height:18px;color:var(--a-warn);margin-top:1px}
+.notice.ok{border-color:rgba(79,181,138,.35);background:rgba(79,181,138,.08)}
+.notice.ok svg{color:var(--a-ok)}
+.notice.err{border-color:rgba(207,95,90,.4);background:rgba(207,95,90,.08)}
+.notice.err svg{color:var(--a-err)}
+
+/* ---- szűrő gombsor (Érdeklődések, Saját hirdetéseim) */
+.seg-wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.seg.f{flex-wrap:wrap}
+.seg.f button .n{font-variant-numeric:tabular-nums;color:inherit;opacity:.75}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+
+/* ---- áttekintés */
+.stats.ap b.big{font-size:24px}
+.stat small{display:block;margin-top:4px;font-size:12px;color:var(--a-mute)}
+.bars{display:flex;flex-direction:column;gap:12px;margin:0;padding:0;list-style:none}
+.bars li{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr) auto;gap:12px;align-items:center;font-size:13.5px}
+.bars .bt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--a-text2)}
+.bars .bb{height:8px;border-radius:99px;background:rgba(255,255,255,.06);overflow:hidden}
+.bars .bb i{display:block;height:100%;background:var(--a-blue);border-radius:99px}
+.bars .bv{font-variant-numeric:tabular-nums;color:#fff;font-weight:600;text-align:right;min-width:88px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.mini-t{width:100%;border-collapse:collapse;font-size:13.5px}
+.mini-t th{text-align:left;font:500 11px/1 var(--a-font);letter-spacing:.06em;text-transform:uppercase;color:var(--a-mute);padding:0 8px 10px 0;border-bottom:1px solid var(--a-line)}
+.mini-t td{padding:10px 8px 10px 0;border-bottom:1px solid var(--a-line);color:var(--a-text2);vertical-align:top}
+.mini-t tr:last-child td{border-bottom:0}
+.mini-t th:not(:first-child),.mini-t td:not(:first-child){padding-left:12px}
+.mini-t .r{text-align:right;font-variant-numeric:tabular-nums;padding-right:0}
+
+/* ---- beállítások, import */
+.fee-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px 16px}
+.fee-grid .field>label{text-transform:none;letter-spacing:0;font-size:13px;color:var(--a-text2);font-weight:500}
+.band{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}
+.bands{display:flex;flex-direction:column;gap:10px}
+.steps-v{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:16px}
+.steps-v>li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px}
+.steps-v .no{width:28px;height:28px;border-radius:50%;background:rgba(65,121,210,.18);color:var(--a-blue-t);display:flex;align-items:center;justify-content:center;font:600 13px/1 var(--a-font)}
+.steps-v h3{font:600 14px/1.4 var(--a-font)!important;color:#fff;margin-bottom:6px}
+.file-in{display:block;width:100%;font-size:14px;color:var(--a-text2)}
+.file-in::file-selector-button{font:500 14px/20px var(--a-font);margin-right:12px;padding:8px 14px;border-radius:8px;border:1px solid var(--a-line);background:var(--a-card2);color:var(--a-text2);cursor:pointer}
+.err-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.err-list li{padding:10px 12px;border-radius:8px;background:rgba(207,95,90,.08);border:1px solid rgba(207,95,90,.3);font-size:13.5px}
+.err-list b{color:#fff}
+textarea.input.csv{font:400 12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;min-height:120px}
+
+/* ---- papírlap: kínálatlap és bizonylat (képernyőn és nyomtatásban) */
+.sheet{background:#fff;color:#1d2026;border-radius:12px;padding:36px 40px;max-width:900px;width:100%;margin:0 auto;box-shadow:0 20px 60px -20px rgba(0,0,0,.7);font-size:13.5px;line-height:1.5}
+.sheet h2{font:700 22px/1.25 var(--a-font)!important;color:#11141a!important;letter-spacing:-.015em}
+.sheet h3{font:700 12px/1 var(--a-font)!important;letter-spacing:.07em;text-transform:uppercase;color:#4b5260!important;margin:22px 0 10px}
+.sheet .sh-head{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;padding-bottom:16px;border-bottom:2px solid #11141a;flex-wrap:wrap}
+.sheet .sh-meta{font-size:12.5px;color:#4b5260;text-align:right}
+.sheet .sh-sub{color:#4b5260;margin-top:4px}
+.sheet table{width:100%;border-collapse:collapse}
+.sheet th{text-align:left;font:600 11px/1.2 var(--a-font);letter-spacing:.05em;text-transform:uppercase;color:#4b5260;padding:8px 8px 8px 0;border-bottom:1px solid #c9ced8}
+.sheet td{padding:9px 8px 9px 0;border-bottom:1px solid #e3e6ec;vertical-align:top;color:#1d2026}
+.sheet td.r,.sheet th.r{text-align:right;padding-right:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sheet th:not(:first-child),.sheet td:not(:first-child){padding-left:10px}
+.sheet td small{display:block;color:#5b6270;font-size:12px}
+.sheet .nw{white-space:nowrap}
+.sheet .pa{color:#1f7a53;font-weight:600}
+.sheet .sh-kv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 28px}
+.sheet .sh-kv dt{font-size:11.5px;color:#5b6270;text-transform:uppercase;letter-spacing:.05em}
+.sheet .sh-kv dd{margin:3px 0 0;color:#11141a}
+.sheet .sh-tot td{font-weight:700;border-bottom:0;font-size:15px}
+.sheet .sh-foot{margin-top:24px;padding-top:12px;border-top:1px solid #c9ced8;font-size:12px;color:#5b6270}
+.sheet .sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:44px}
+.sheet .sign div{border-top:1px solid #11141a;padding-top:6px;font-size:12px;color:#4b5260}
+.sheet-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.sheet-opts{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:end}
+.sheet-wrap{overflow-x:auto}
+
+@media (max-width:1180px){
+  .two{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:900px){
+  .deal-row{grid-template-columns:minmax(0,1fr) auto}
+  .deal-row .c2,.deal-row .c3{grid-column:1/-1}
+  .deal-row .amt{text-align:left}
+  .deal-row .c4{grid-row:1;grid-column:2}
+}
+@media (max-width:640px){
+  .stock-nums{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bars li{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}
+  .bars .bb{grid-column:1/-1;grid-row:2}
+  .sheet{padding:22px 18px;border-radius:10px}
+  .sheet .sh-kv{grid-template-columns:minmax(0,1fr)}
+  .sheet .sh-meta{text-align:left}
+  .sheet .sign{gap:20px}
+  .sheet td.r{white-space:normal;min-width:72px}
+  .band{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .band .btn{grid-column:1/-1;justify-self:start}
+  .steps li{font-size:11.5px}
+}
+
+@media print{
+  html,body{background:#fff!important;color:#000}
+  aside.side,.top,.k-rail,.k-ui,.no-print,.toast,.scrim,.dlg-scrim{display:none!important}
+  .app{display:block!important;height:auto!important;overflow:visible!important}
+  main.main{overflow:visible!important;display:block!important}
+  .view{padding:0!important;display:block!important}
+  .sheet{box-shadow:none;border-radius:0;max-width:none;padding:0;margin:0}
+  .sheet-wrap{overflow:visible}
+}
