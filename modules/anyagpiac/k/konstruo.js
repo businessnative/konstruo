@@ -61,7 +61,7 @@
       ['Nézd meg az anyagokat', 'Tételenként mennyiség, ár, beszállító és állapot.', 'Anyagok'],
       ['Nyisd meg a költségtervezést', 'Tervezett és tényleges költség egymás mellett.', 'Költségtervezés'],
       ['Lapozd át a specifikációkat', 'Műszaki előírások projektenként.', 'Specifikációk']]],
-    'alvallalkozok': ['Az alvállalkozók és szakipari partnerek saját nyilvántartása, huszonnégy mintacéggel.', [
+    'alvallalkozok': ['Az alvállalkozók és szakipari partnerek saját nyilvántartása, 24 mintacéggel.', [
       ['Szűrjön szakmára és kapacitásra', 'Szakma, megye és szabad kapacitás szerint, szöveges kereséssel.', 'Partnerek'],
       ['Kérjen ajánlatot', 'A partner részletlapján egy gombbal elkészül az ajánlatkérő levél vázlata.', ''],
       ['Vegyen fel új partnert', 'Az adatok ebben a böngészőben maradnak meg.', 'Új partner']]],
